@@ -54,28 +54,45 @@ namespace Undergrid.Expedition
             if (_running) SaveRun();
         }
 
-        private RunArchive.PendingSave _recoverySave;
-
-        private bool SaveRun() => SaveSnapshot(false);
-
-        private void AdvanceRecoverySave(bool finish)
+        // Свёрнутую игру система может закрыть без предупреждения. Обновлений кадра до возврата уже не будет.
+        private void OnApplicationPause(bool paused)
         {
-            if (_recoverySave == null || !_recoverySave.Advance(finish)) return;
-            if (!_recoverySave.Succeeded) Notify("Сохранение недоступно");
-            _recoverySave = null;
+            if (paused) FinishSaves();
         }
 
-        private bool SaveSnapshot(bool incremental)
+        private readonly RunArchive.SaveQueue _saves = new();
+
+        /// <summary>Сохраняет рейс до возврата из метода. Нужен там, где игрок ждёт результат или игра закрывается.</summary>
+        private bool SaveRun()
+        {
+            if (!_running) return false;
+            _saves.Add(CaptureRun());
+            return _saves.Finish();
+        }
+
+        /// <summary>Фиксирует состояние рейса сейчас, а файл пишет порциями в следующих кадрах.</summary>
+        private void QueueSave()
+        {
+            if (_running) _saves.Add(CaptureRun());
+        }
+
+        private void AdvanceSaves()
+        {
+            if (!_saves.Advance()) Notify("Сохранение недоступно");
+        }
+
+        private void FinishSaves()
+        {
+            if (!_saves.Finish()) Notify("Сохранение недоступно");
+        }
+
+        private RunArchive.PendingSave CaptureRun()
         {
 #if UNDERGRID_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
             using var timing = ExpeditionPhaseTimings.Measure(ExpeditionPhaseTimings.Phase.Save);
 #elif UNITY_EDITOR || DEVELOPMENT_BUILD
             using var profile = ExpeditionProfiler.Save.Auto();
 #endif
-            if (!_running) return false;
-            // Более новый снимок заменяет незавершённый до повторного использования PackedGeology.
-            _recoverySave?.Dispose();
-            _recoverySave = null;
             var stacks = new List<RunArchive.Stack>();
             foreach (Sortie.Place place in Enum.GetValues(typeof(Sortie.Place)))
             foreach (var stack in Cargo.Items(place))
@@ -113,14 +130,7 @@ namespace Undergrid.Expedition
                 minerVelocity = _miner.linearVelocity
             };
 
-            var save = new RunArchive.PendingSave(snapshot, bodies);
-            if (incremental)
-            {
-                _recoverySave = save;
-                return true;
-            }
-            save.Advance(true);
-            return save.Succeeded;
+            return new RunArchive.PendingSave(snapshot, bodies);
         }
 
         private Asteroid _savedSupport, _savedTow;
@@ -281,7 +291,7 @@ namespace Undergrid.Expedition
                     _miner.linearVelocity * 0.25f + UnityEngine.Random.insideUnitCircle * 0.9f, _miner.position, stack.Key, stack.Value);
             ReturnLostSource();
             Board("Кислород исчерпан. Груз остался на месте гибели");
-            SaveRun();
+            QueueSave();
         }
     }
 }

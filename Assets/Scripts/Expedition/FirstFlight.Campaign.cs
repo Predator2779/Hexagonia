@@ -119,7 +119,7 @@ namespace Undergrid.Expedition
             _sourceLight = null;
             Notify("Источник поднят. Вернитесь к терминалу станции");
             _effects.Play(FlightSounds.Cue.Pickup);
-            SaveRun();
+            QueueSave();
             return true;
         }
 
@@ -137,7 +137,7 @@ namespace Undergrid.Expedition
             PrepareCampaign();
             Notify(message);
             _effects.Play(FlightSounds.Cue.Pickup);
-            SaveRun();
+            QueueSave();
         }
 
         private AssignmentRow[] CampaignEntries()
@@ -170,7 +170,7 @@ namespace Undergrid.Expedition
                             _campaign.RestoreReceiver();
                             PrepareCampaign();
                             Notify("Приёмка работает. Контракт К-17 принят");
-                            SaveRun();
+                            QueueSave();
                         });
                     }
                     else
@@ -179,7 +179,7 @@ namespace Undergrid.Expedition
                             Contract.Reinforced ? "В работе" : "Купить трос", Contract.Reinforced ? null : () =>
                             {
                                 if (!Contract.TryBuyReinforcement(Cargo)) { Notify("Недостаточно кредитов"); return; }
-                                SaveRun();
+                                QueueSave();
                             }, false));
                     }
                     break;
@@ -229,7 +229,7 @@ namespace Undergrid.Expedition
         private void SaveCampaignCraft()
         {
             Notify("Компонент изготовлен и помещён на склад");
-            SaveRun();
+            QueueSave();
         }
 
         private (Vector2 point, string label)[] CampaignMap()

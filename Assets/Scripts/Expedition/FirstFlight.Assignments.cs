@@ -144,7 +144,7 @@ namespace Undergrid.Expedition
             Cargo.AddCredits(reward);
             Notify($"{title} · +{reward} кр.");
             _effects.Play(FlightSounds.Cue.Pickup);
-            SaveRun();
+            QueueSave();
         }
 
         private void RecordCrystalSurvey(Asteroid body)
@@ -197,13 +197,13 @@ namespace Undergrid.Expedition
             _acceptedJobs |= bit;
             _trackedJobs |= bit;
             UpdateAssignments();
-            SaveRun();
+            QueueSave();
         }
 
         private void ToggleJobTracking(int bit)
         {
             _trackedJobs ^= bit;
-            SaveRun();
+            QueueSave();
         }
 
         private AssignmentRow[] JournalEntries() => AssignmentEntries(false);

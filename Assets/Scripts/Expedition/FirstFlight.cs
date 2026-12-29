@@ -216,7 +216,7 @@ namespace Undergrid.Expedition
 
         private void Update()
         {
-            AdvanceRecoverySave(false);
+            AdvanceSaves();
             if (!_running) return;
             if (_field.WaitingForSurface)
             {
@@ -328,7 +328,7 @@ namespace Undergrid.Expedition
             {
                 _campaign.Survey();
                 Notify("Кристаллоид разведан. Добывайте серебро и аметист");
-                SaveRun();
+                QueueSave();
             }
         }
 
@@ -789,7 +789,7 @@ namespace Undergrid.Expedition
             _effects.Pulse(_ship.position, FlightEffects.SaleColor, 3f);
             _effects.Play(FlightSounds.Cue.Pickup);
             AdvanceCampaign(SectorSilence.Milestone.SampleDelivered, "К-17 принят. Следующая цель — восстановить радар");
-            SaveRun();
+            QueueSave();
         }
 
         private void Board(string message)
@@ -883,7 +883,7 @@ namespace Undergrid.Expedition
 
         private void OnDisable()
         {
-            AdvanceRecoverySave(true);
+            FinishSaves();
             Time.maximumDeltaTime = _previousMaximumDeltaTime;
             Cursor.visible = true;
             _cable?.Release();

@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+#if !UNITY_WEBGL || UNITY_EDITOR
+using System.Threading.Tasks;
+#endif
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -237,16 +240,19 @@ namespace Undergrid.Expedition
         internal sealed class PendingSave : IDisposable
         {
             private readonly IEnumerator<object> _steps;
+            internal bool Started { get; private set; }
             internal bool Succeeded { get; private set; }
 
-            internal PendingSave(SnapshotHeader snapshot, List<Body> bodies)
+            /// <param name="path">Файл назначения. Без него используется сохранение рейса.</param>
+            internal PendingSave(SnapshotHeader snapshot, List<Body> bodies, string path = null)
             {
-                _steps = WriteSteps(snapshot, bodies);
+                _steps = WriteSteps(snapshot, bodies, path ?? PathName);
             }
 
-            // При ручном сохранении и выходе завершаем запись до возврата вызывающему коду.
+            // При ручном сохранении, сворачивании и выходе завершаем запись до возврата вызывающему коду.
             internal bool Advance(bool finish)
             {
+                Started = true;
                 double deadline = Time.realtimeSinceStartupAsDouble + 0.003;
                 try
                 {
@@ -264,7 +270,7 @@ namespace Undergrid.Expedition
 
             public void Dispose() => _steps.Dispose();
 
-            private static IEnumerator<object> WriteSteps(SnapshotHeader snapshot, List<Body> bodies)
+            private static IEnumerator<object> WriteSteps(SnapshotHeader snapshot, List<Body> bodies, string path)
             {
                 // До публикации не трогаем виртуальную ФС WebGL и не запускаем синхронизацию
                 // IndexedDB для каждой порции. Снимок сохраняет порядок индексов опоры и троса.
@@ -290,10 +296,83 @@ namespace Undergrid.Expedition
                     writer.Write("]}");
                 }
                 yield return null;
-                string temporary = PathName + ".tmp";
+#if UNITY_WEBGL && !UNITY_EDITOR
+                Publish(compressed, path);
+#else
+                // Замена файла ждёт диск десятки миллисекунд и на порции не делится.
+                var publishing = Task.Run(() => Publish(compressed, path));
+                try
+                {
+                    while (!publishing.IsCompleted) yield return null;
+                }
+                finally
+                {
+                    // Начатую замену не отменить. Следующий снимок использует тот же временный файл.
+                    Task.WaitAny(publishing);
+                }
+                publishing.GetAwaiter().GetResult();
+#endif
+            }
+
+            private static void Publish(MemoryStream compressed, string path)
+            {
+                string temporary = path + ".tmp";
                 using (var file = File.Create(temporary)) compressed.WriteTo(file);
-                if (File.Exists(PathName)) File.Replace(temporary, PathName, null);
-                else File.Move(temporary, PathName);
+                if (File.Exists(path)) File.Replace(temporary, path, null);
+                else File.Move(temporary, path);
+            }
+        }
+
+        /// <summary>Пишет снимки по очереди: один на диск, самый новый ждёт.</summary>
+        /// <remarks>
+        /// Начатая запись не отменяется новым снимком. Иначе при частых сохранениях большого мира
+        /// ни одна запись не успевала бы дойти до диска.
+        /// </remarks>
+        internal sealed class SaveQueue
+        {
+            private PendingSave _writing, _waiting;
+            internal bool Busy => _writing != null;
+
+            /// <summary>Ставит снимок в очередь вместо прежнего ожидающего.</summary>
+            internal void Add(PendingSave save)
+            {
+                // Одно действие игрока может запросить сохранение дважды за кадр.
+                if (_writing is not { Started: true })
+                {
+                    _writing?.Dispose();
+                    _writing = save;
+                    return;
+                }
+                _waiting?.Dispose();
+                _waiting = save;
+            }
+
+            /// <summary>Записывает порцию текущего снимка в пределах бюджета кадра.</summary>
+            /// <returns>Ложь, если запись завершилась ошибкой.</returns>
+            internal bool Advance()
+            {
+                if (_writing == null || !_writing.Advance(false)) return true;
+                bool succeeded = _writing.Succeeded;
+                _writing = _waiting;
+                _waiting = null;
+                return succeeded;
+            }
+
+            /// <summary>Сразу дописывает самый новый снимок и освобождает очередь.</summary>
+            /// <returns>Ложь, если запись завершилась ошибкой.</returns>
+            internal bool Finish()
+            {
+                if (_waiting != null)
+                {
+                    _writing.Dispose();
+                    _writing = _waiting;
+                    _waiting = null;
+                }
+                if (_writing == null) return true;
+                _writing.Advance(true);
+                bool succeeded = _writing.Succeeded;
+                _writing = null;
+                return succeeded;
             }
         }
     }
