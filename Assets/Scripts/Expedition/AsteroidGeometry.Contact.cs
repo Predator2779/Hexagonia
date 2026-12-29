@@ -50,11 +50,13 @@ namespace Undergrid.Expedition
                 }
                 if (_reduced == null || rock.Body.IsTouchingLayers()) return;
                 _collider.SetPath(0, _reduced);
+                rock.ContourChanged = true;
                 Reduced = true;
             }
             else if (exact && Reduced)
             {
                 _collider.SetPath(0, _contours[0].Points);
+                rock.ContourChanged = true;
                 Reduced = false;
             }
         }

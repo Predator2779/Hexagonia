@@ -385,6 +385,7 @@ namespace Undergrid.Expedition
             collider.enabled = false;
             UpdateOutlines(_edges, _body.Layout, collider);
             collider.enabled = true;
+            _body.ContourChanged = true;
         }
 
         // Внутренние швы коллайдеров не участвуют в выборе горизонта.

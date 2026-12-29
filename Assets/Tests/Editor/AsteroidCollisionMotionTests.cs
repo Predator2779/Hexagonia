@@ -69,6 +69,17 @@ namespace Undergrid.Expedition.Tests
             return body;
         }
 
+        [TestCase(120, 1.3f, false, true)]
+        [TestCase(3, 0.6f, false, false, Description = "Глубокий удар небольшим числом точек")]
+        [TestCase(40, 0.01f, false, false, Description = "Плотное прилегание двух граней")]
+        [TestCase(16, 0.07f, false, false)]
+        [TestCase(16, 0.07f, true, true, Description = "Уже застрявшая пара не мерцает у порога")]
+        [TestCase(8, 0.5f, true, false)]
+        public void InterlockNeedsManyDeepContacts(int points, float depth, bool wasInterlocked, bool expected)
+        {
+            Assert.That(AsteroidCollisionMotion.IsInterlocked(points, depth, wasInterlocked), Is.EqualTo(expected));
+        }
+
         [Test]
         public void HysteresisKeepsExistingModeBetweenThresholds()
         {

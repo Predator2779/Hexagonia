@@ -294,6 +294,7 @@ namespace Undergrid.Expedition
             _reduced = null;
             _checkedOutline = Reduced = false;
             UpdateOutlines(edges, layout, _collider);
+            body.ContourChanged = true;
             exposed.Clear();
         }
 

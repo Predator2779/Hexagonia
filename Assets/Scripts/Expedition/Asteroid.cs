@@ -81,6 +81,10 @@ namespace Undergrid.Expedition
         public Rigidbody2D Body { get; private set; }
         internal bool ImageOnly { get; private set; }
         internal bool KeepPhysics = true;
+        /// <summary>Тело застряло в другом и временно считается без непрерывного столкновения.</summary>
+        internal bool Interlocked { get; set; }
+        /// <summary>Физический контур создан заново, поэтому контактов с соседями ещё нет.</summary>
+        internal bool ContourChanged { get; set; }
         private Vector2 _imageCenter;
         private float _imageAngle, _imageTime;
 
@@ -100,6 +104,7 @@ namespace Undergrid.Expedition
             {
                 MoveImage();
                 Body.simulated = true;
+                ContourChanged = true;
                 Body.linearVelocity = _distantVelocity;
                 Body.angularVelocity = _distantSpin;
             }
@@ -153,6 +158,7 @@ namespace Undergrid.Expedition
 
             // При выключении Rigidbody2D может потерять свою скорость. Возвращаем движение из данных поля.
             gameObject.SetActive(true);
+            ContourChanged = true;
             Body.linearVelocity = _distantVelocity;
             Body.angularVelocity = _distantSpin;
         }

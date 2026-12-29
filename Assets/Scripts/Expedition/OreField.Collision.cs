@@ -11,7 +11,7 @@ namespace Undergrid.Expedition
             internal Vector2 Center, Velocity, Acceleration;
             internal float Radius, Pitch, RimTravel;
             internal int Parent;
-            internal bool WasContinuous, Protected, FastGroup;
+            internal bool WasContinuous, Protected, Interlocked, FastGroup;
         }
 
         private Rigidbody2D _collisionTow;
@@ -19,6 +19,14 @@ namespace Undergrid.Expedition
         private Collider2D[] _collisionActors;
         private readonly List<CollisionMotion> _collisionMotions = new();
         private readonly List<Collider2D> _collisionOverlaps = new();
+        private readonly List<ContactPoint2D> _contactPoints = new();
+        private readonly Dictionary<Rigidbody2D, (int points, float depth)> _contactPairs = new();
+        private readonly HashSet<Rigidbody2D> _overlapped = new();
+        private float _overlapStep = -1;
+        private const float OverlapDepth = 0.1f;
+        private const float PlacementClearance = 0.5f;
+        private const int PlacementRings = 3;
+        private static readonly float[] PlacementAngles = { 0, 45, -45, 90, -90, 135, -135, 180 };
         private static readonly ContactFilter2D SolidColliders = new() { useTriggers = false };
 
         /// <summary>Указывает коллайдеры корабля, старателя и станции, которые могут ускорить астероид при контакте.</summary>
@@ -32,15 +40,21 @@ namespace Undergrid.Expedition
         /// <param name="support">Текущая физическая опора корабля.</param>
         internal void ProtectFlightContacts(Rigidbody2D tow, Rigidbody2D support)
         {
+            if (_collisionTow == tow && _collisionSupport == support) return;
             if (_collisionTow != tow)
             {
                 _collisionTow = tow;
                 if (tow) ProtectBody(tow);
             }
 
-            if (_collisionSupport == support) return;
-            _collisionSupport = support;
-            if (support && support.TryGetComponent<Asteroid>(out _)) ProtectBody(support);
+            if (_collisionSupport != support)
+            {
+                _collisionSupport = support;
+                if (support && support.TryGetComponent<Asteroid>(out _)) ProtectBody(support);
+            }
+
+            // Новый груз или опора могут быть застрявшими, а их контур только что стал точным.
+            RefreshCollisionModes();
         }
 
         private static void ProtectBody(Rigidbody2D body)
@@ -53,6 +67,7 @@ namespace Undergrid.Expedition
         internal void RefreshCollisionModes()
         {
             if (!_world.Streamed || _simulation.Count == 0) return;
+            FindOverlappedContours();
             float step = Time.fixedDeltaTime;
             _collisionMotions.Clear();
             foreach (Asteroid rock in _simulation)
@@ -62,7 +77,9 @@ namespace Undergrid.Expedition
                 bool protect = body == _collisionTow || body == _collisionSupport ||
                     rock.IsContractSample || rock.IsFragment || rock.Excavated.Count != 0 || rock.Layout.Extent != 0 ||
                     rock.Kind is CelestialKind.Planetoid or CelestialKind.AlienBase;
-                AddCollisionMotion(body, radius, rock.CellScale, step, protect);
+                rock.Interlocked = FindInterlock(body, rock.Interlocked);
+                AddCollisionMotion(body, radius, rock.CellScale, step, protect,
+                    rock.Interlocked || _overlapped.Contains(body));
             }
 
             if (_collisionActors != null)
@@ -73,7 +90,7 @@ namespace Undergrid.Expedition
                     if (!body || !body.simulated) continue;
                     Bounds bounds = actor.bounds;
                     float radius = Vector2.Distance(body.worldCenterOfMass, bounds.center) + ((Vector2)bounds.extents).magnitude;
-                    AddCollisionMotion(body, radius, 0, step, true);
+                    AddCollisionMotion(body, radius, 0, step, true, false);
                 }
 
             for (int i = 0; i < _simulation.Count; i++)
@@ -99,10 +116,129 @@ namespace Undergrid.Expedition
             {
                 CollisionMotion motion = _collisionMotions[i];
                 // Постоянная защита опоры не превращает всю медленную группу в CCD.
-                CollisionDetectionMode2D next = motion.Protected || _collisionMotions[CollisionRoot(i)].FastGroup
+                // Застрявшая пара остаётся без CCD всегда. Быстрый сосед, корабль и старатель
+                // сохраняют свой непрерывный режим, поэтому не пролетают сквозь неё.
+                CollisionDetectionMode2D next = !motion.Interlocked &&
+                    (motion.Protected || _collisionMotions[CollisionRoot(i)].FastGroup)
                     ? CollisionDetectionMode2D.Continuous : CollisionDetectionMode2D.Discrete;
                 if (motion.Body.collisionDetectionMode != next) motion.Body.collisionDetectionMode = next;
             }
+        }
+
+        /// <summary>Находит тела, чей новый контур уже пересекает соседа, до первого шага физики.</summary>
+        /// <remarks>
+        /// Спящие тела дрейфуют без столкновений и могут проснуться друг в друге, а замена контура удаляет
+        /// прежние контакты. Physics2D сообщит о них только после шага, поэтому на этот шаг CCD отключается заранее.
+        /// Дальше решение принимается по настоящим контактам. Обычному касанию один дискретный шаг не вредит.
+        /// </remarks>
+        private void FindOverlappedContours()
+        {
+            // За один шаг режимы могут обновляться повторно, например после перехода через шов сектора.
+            if (_overlapStep != Time.fixedTime)
+            {
+                _overlapStep = Time.fixedTime;
+                _overlapped.Clear();
+            }
+
+            foreach (Asteroid rock in _simulation)
+            {
+                // Застрявшую пару пробуем развести на каждом шаге: место рядом могло освободиться, а пара уйти с экрана.
+                if (rock.ContourChanged || rock.Interlocked) MoveOutOfNeighbor(rock);
+                if (!rock.ContourChanged) continue;
+                rock.ContourChanged = false;
+                rock.Body.Overlap(SolidColliders, _collisionOverlaps);
+                foreach (Collider2D collider in _collisionOverlaps)
+                {
+                    Rigidbody2D neighbor = collider.attachedRigidbody;
+                    if (!neighbor || neighbor == rock.Body || !neighbor.TryGetComponent<Asteroid>(out _)) continue;
+                    _overlapped.Add(rock.Body);
+                    _overlapped.Add(neighbor);
+                }
+            }
+        }
+
+        /// <summary>Разводит за экраном тело и соседа, внутри которого оно оказалось.</summary>
+        /// <remarks>
+        /// Физика такую пару не разводит: нормали контактов внутри зубчатого контура гасят друг друга.
+        /// Крупное тело получает контур по секциям уже после пробуждения, поэтому проверяется каждая его смена.
+        /// Двигаем меньшее тело, а если нельзя или некуда — второе.
+        /// </remarks>
+        private void MoveOutOfNeighbor(Asteroid rock)
+        {
+            Asteroid neighbor = null;
+            rock.Body.Overlap(SolidColliders, _collisionOverlaps);
+            foreach (Collider2D collider in _collisionOverlaps)
+            {
+                if (collider.attachedRigidbody == rock.Body || !collider.TryGetComponent(out Asteroid other) ||
+                    rock.Body.Distance(collider).distance > -OverlapDepth) continue;
+                neighbor = other;
+                break;
+            }
+            if (!neighbor) return;
+
+            bool smaller = rock.RenderRadius <= neighbor.RenderRadius;
+            if (!TryPlaceBeside(smaller ? rock : neighbor, smaller ? neighbor : rock))
+                TryPlaceBeside(smaller ? neighbor : rock, smaller ? rock : neighbor);
+        }
+
+        /// <summary>Ставит тело на ближайшее свободное место рядом с соседом, сохраняя его скорость.</summary>
+        /// <returns>Ложь, если тело или место видны игроку, тело нельзя двигать либо рядом всё занято.</returns>
+        private bool TryPlaceBeside(Asteroid rock, Asteroid neighbor)
+        {
+            Rigidbody2D body = rock.Body;
+            Vector2 center = body.position;
+            float radius = rock.RenderRadius;
+            if (body == _collisionTow || body == _collisionSupport || rock.IsContractSample || rock.CampaignSite != 0 ||
+                radius > LargeBodyRadius || neighbor.RenderRadius > LargeBodyRadius ||
+                InViewport(center, radius, ViewMargin)) return false;
+
+            Vector2 origin = neighbor.Body.position;
+            Vector2 away = center == origin ? Vector2.right : (center - origin).normalized;
+            for (int ring = 0; ring < PlacementRings; ring++)
+            {
+                float distance = radius * (1 + ring) + neighbor.RenderRadius + PlacementClearance;
+                foreach (float angle in PlacementAngles)
+                {
+                    Vector2 point = origin + (Vector2)(Quaternion.Euler(0, 0, angle) * away) * distance;
+                    if (InViewport(point, radius, ViewMargin) || !IsFree(point, radius, body)) continue;
+                    body.position = point;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private bool IsFree(Vector2 point, float radius, Rigidbody2D body)
+        {
+            // Секции крупного соседа могли ещё не получить коллайдеры, поэтому сверяемся и с его габаритом.
+            foreach (Asteroid rock in _simulation)
+                if (rock.Body != body && (rock.Body.position - point).sqrMagnitude < Square(rock.RenderRadius + radius)) return false;
+            gameObject.scene.GetPhysicsScene2D().OverlapCircle(point, radius, SolidColliders, _collisionOverlaps);
+            foreach (Collider2D collider in _collisionOverlaps)
+                if (collider.attachedRigidbody != body) return false;
+            return true;
+        }
+
+        /// <summary>Ищет соседа, в контуре которого тело застряло на прошлом шаге физики.</summary>
+        /// <remarks>
+        /// Для такой пары непрерывный режим повторяет поиск момента удара по каждой точке контакта.
+        /// При сотне точек один шаг Physics2D занимает сотни миллисекунд и не разводит тела.
+        /// </remarks>
+        private bool FindInterlock(Rigidbody2D body, bool wasInterlocked)
+        {
+            if (body.GetContacts(_contactPoints) < AsteroidCollisionMotion.MinInterlockPoints) return false;
+            _contactPairs.Clear();
+            foreach (ContactPoint2D contact in _contactPoints)
+            {
+                Rigidbody2D other = contact.rigidbody == body ? contact.otherRigidbody : contact.rigidbody;
+                if (!other) continue;
+                _contactPairs.TryGetValue(other, out var pair);
+                _contactPairs[other] = (pair.points + 1, Mathf.Max(pair.depth, -contact.separation));
+            }
+
+            foreach (var pair in _contactPairs.Values)
+                if (AsteroidCollisionMotion.IsInterlocked(pair.points, pair.depth, wasInterlocked)) return true;
+            return false;
         }
 
         private bool CanContactDetailedBody(CollisionMotion first, CollisionMotion second, float relativeLinearTravel)
@@ -120,7 +256,8 @@ namespace Undergrid.Expedition
             return false;
         }
 
-        private void AddCollisionMotion(Rigidbody2D body, float radius, float pitch, float step, bool protect)
+        private void AddCollisionMotion(Rigidbody2D body, float radius, float pitch, float step, bool protect,
+            bool interlocked)
         {
             float rimSpeed = Mathf.Abs(body.angularVelocity) * Mathf.Deg2Rad;
             if (body.inertia > 0) rimSpeed += Mathf.Abs(body.totalTorque) / body.inertia * step;
@@ -130,7 +267,7 @@ namespace Undergrid.Expedition
                 Velocity = body.linearVelocity, Acceleration = body.totalForce / body.mass,
                 RimTravel = rimSpeed * radius * step, Parent = _collisionMotions.Count,
                 WasContinuous = body.collisionDetectionMode == CollisionDetectionMode2D.Continuous,
-                Protected = protect
+                Protected = protect, Interlocked = interlocked
             });
         }
 
