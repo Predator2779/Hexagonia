@@ -7,7 +7,7 @@ namespace Undergrid.Expedition
     {
         internal float Extent { get; }
         private readonly int _resolution;
-        private const float DigRadius = 0.78f;
+        internal const float DigRadius = 0.78f;
         private const float DigFeather = 0.31f;
         private const float GrowTime = 0.36f;
         private const float FadeTime = 1.1f;
@@ -98,7 +98,24 @@ namespace Undergrid.Expedition
             foreach (var key in body.Excavated) MarkExcavation(body.Layout.Center(key));
         }
 
+        /// <summary>Передаёт обломку готовую карту выработки исходного тела вместо повторной отметки каждой клетки.</summary>
+        internal void CopyExcavation(AsteroidSurvey source, Asteroid body)
+        {
+            if (Material || !source._mask) return;
+            CreateMaterial(body);
+            CreateMask();
+            _mask.GetRawTextureData<Color32>().CopyFrom(source._mask.GetRawTextureData<Color32>());
+            _maskDirty = true;
+        }
+
         private void AllocateMask()
+        {
+            CreateMask();
+            var pixels = _mask.GetRawTextureData<Color32>();
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = default;
+        }
+
+        private void CreateMask()
         {
             MakeLocal();
             _mask = new Texture2D(_resolution, _resolution, TextureFormat.RGBA32, false, true)
@@ -106,8 +123,6 @@ namespace Undergrid.Expedition
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp
             };
-            var pixels = _mask.GetRawTextureData<Color32>();
-            for (int i = 0; i < pixels.Length; i++) pixels[i] = default;
             Material.SetTexture(Excavation, _mask);
             Material.SetFloat(HasExcavation, 1f);
         }

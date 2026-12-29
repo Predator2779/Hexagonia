@@ -14,6 +14,9 @@ namespace Undergrid.Expedition
         private readonly HexMeshBatch _batch = new();
         private readonly HashSet<Vector2Int> _collisionDirty = new();
         private readonly HashSet<Vector2Int> _coarse = new();
+        // Сетка участка ждёт очереди и пока показывает прежнюю поверхность.
+        private readonly HashSet<Vector2Int> _stale = new();
+        private readonly HashSet<Vector2Int> _lost = new();
         private Asteroid _body;
         private bool _inFlight;
         private Vector2 _view, _ship;
@@ -56,15 +59,22 @@ namespace Undergrid.Expedition
                 if (!_loaded.Contains(key)) _order.Add(key);
             foreach (var key in _coarse)
                 if (_wanted.Contains(key) && NeedsDetail(key)) _order.Add(key);
+            foreach (var key in _stale)
+                if (_wanted.Contains(key) && !_coarse.Contains(key)) _order.Add(key);
             _order.Sort((a, b) => Distance(a).CompareTo(Distance(b)));
             // При восстановлении, расколе и быстром сближении опора нужна до следующего шага физики.
-            float urgent = Square(_sectionSize * 0.71f + 2.5f);
-            if (_order.Count != 0 && Distance(_order[0]) <= urgent) CancelPending();
+            foreach (var key in _order)
+            {
+                if (!Urgent(key)) break;
+                if (!NeedsCollider(key)) continue;
+                CancelPending();
+                break;
+            }
             _pendingSections.Clear();
             foreach (var key in _order)
             {
                 if (_step != SectionStep.Select && key == _preparedKey) continue;
-                if (Distance(key) <= urgent) BuildSection(key, _gap, true, true);
+                if (Urgent(key) && NeedsCollider(key)) BuildSection(key, _gap, true, true);
                 else _pendingSections.Enqueue(key);
             }
         }
@@ -75,6 +85,11 @@ namespace Undergrid.Expedition
             Vector2 center = ((Vector2)key + Vector2.one * 0.5f) * _sectionSize;
             return Mathf.Min((center - _view).sqrMagnitude, (center - _ship).sqrMagnitude);
         }
+
+        private bool Urgent(Vector2Int key) => Distance(key) <= Square(_sectionSize * 0.71f + 2.5f);
+
+        private bool NeedsCollider(Vector2Int key) => !_loaded.Contains(key) || _coarse.Contains(key) ||
+            _stale.Contains(key) && !_physics.ContainsKey(key);
 
         private void Include(Vector2 point, float radius)
         {
@@ -97,12 +112,16 @@ namespace Undergrid.Expedition
         {
             _loaded.Remove(key);
             _coarse.Remove(key);
+            _stale.Remove(key);
             if (_sections.Remove(key, out var mesh)) mesh.Release();
-            if (_physics.Remove(key, out var collider) && collider)
-            {
-                collider.enabled = false;
-                Object.Destroy(collider);
-            }
+            DropCollider(key);
+        }
+
+        private void DropCollider(Vector2Int key)
+        {
+            if (!_physics.Remove(key, out var collider) || !collider) return;
+            collider.enabled = false;
+            Object.Destroy(collider);
         }
 
         private void ClearChunks()
@@ -124,6 +143,7 @@ namespace Undergrid.Expedition
             _physics.Clear();
             _loaded.Clear();
             _coarse.Clear();
+            _stale.Clear();
             foreach (var section in _sections.Values) section.Release();
             _sections.Clear();
         }
@@ -200,7 +220,8 @@ namespace Undergrid.Expedition
             }
             if (_pendingSections.Count == 0) return;
             Vector2Int section = _pendingSections.Dequeue();
-            if (!_wanted.Contains(section) || _loaded.Contains(section) && !_coarse.Contains(section)) return;
+            if (!_wanted.Contains(section) ||
+                _loaded.Contains(section) && !_coarse.Contains(section) && !_stale.Contains(section)) return;
             if (!NeedsDetail(section))
             {
                 BuildDistantShell(section);
@@ -208,8 +229,9 @@ namespace Undergrid.Expedition
             }
             _preparedKey = section;
             _preparedGeneration = _generation;
-            CollectSection(section, gap, true);
-            _step = SectionStep.Collider;
+            bool physics = NeedsCollider(section);
+            CollectSection(section, gap, physics);
+            _step = physics ? SectionStep.Collider : SectionStep.Mesh;
         }
 
         private void BuildDistantShell(Vector2Int section)
@@ -278,6 +300,7 @@ namespace Undergrid.Expedition
             var key = _batch.Key;
             _loaded.Add(key);
             _coarse.Remove(key);
+            _stale.Remove(key);
             if (!_sections.TryGetValue(key, out var mesh))
                 _sections.Add(key, mesh = new MeshSection(_root, _resources, _material, true));
             mesh.Upload(_batch);
@@ -294,7 +317,7 @@ namespace Undergrid.Expedition
             PublishSection(section, immediate);
         }
 
-        private void CollectSection(Vector2Int section, int gap, bool physics)
+        private void CollectSection(Vector2Int section, int gap, bool physics, bool surface = true)
         {
             _faces.Clear();
             _edges.Clear();
@@ -317,10 +340,12 @@ namespace Undergrid.Expedition
                     if (_body.Slots.TryGetValue(key, out RockCell cell))
                     {
                         if (physics) CollectEdges(section, key);
+                        if (!surface) continue;
                         if (layout.Porous && (cell.ExtraSlots != null || cell.Diameter < layout.Scale * 0.99f) &&
                             !CoversBacking(cell, point, layout.Scale)) AddBacking(layout, key, point);
                         if (cell.Key == key) AddSolidFace(_body, cell, Exposed(cell));
                     }
+                    else if (!surface) continue;
                     else if (_body.Excavated.Contains(key))
                     {
                         if (HexConnectivity.SupportsBacking(key, solid, Void, gap)) AddBacking(layout, key, point);
@@ -337,6 +362,7 @@ namespace Undergrid.Expedition
             {
                 _loaded.Add(section);
                 _coarse.Remove(section);
+                _stale.Remove(section);
                 if (_sections.Remove(section, out var old)) old.Release();
                 return;
             }
@@ -444,6 +470,79 @@ namespace Undergrid.Expedition
             }
         }
 
+        /// <summary>Обновляет только участки, из которых порода ушла к обломкам.</summary>
+        /// <remarks>
+        /// Прежние коллайдеры убираются сразу, иначе обломок появится внутри исходного тела. Рядом с игроком,
+        /// кораблём и вырезом новый контур нужен до следующего шага физики. Остальное строится в общей очереди.
+        /// </remarks>
+        internal void RebuildSplit(Asteroid body, RockCell removed, List<Asteroid> pieces, int gap)
+        {
+            if (!_streaming)
+            {
+                Rebuild(body, gap);
+                return;
+            }
+            MarkCut(body, removed, gap);
+            _lost.Clear();
+            foreach (Asteroid piece in pieces)
+            {
+                foreach (var key in piece.Slots.Keys) _lost.Add(SectionAt(body.Layout.Center(key)));
+                MarkBacking(body, piece, piece.Excavated, gap);
+                MarkBacking(body, piece, piece.Caves, gap);
+            }
+            foreach (var key in _collisionDirty) RebuildCollider(key, gap);
+            foreach (var key in _lost)
+                if (!_collisionDirty.Contains(key))
+                {
+                    if (Urgent(key)) RebuildCollider(key, gap);
+                    else DropCollider(key);
+                }
+
+            _dirtySections.UnionWith(_lost);
+            foreach (var key in _dirtySections)
+            {
+                if (!_loaded.Contains(key)) continue;
+                if (!_wanted.Contains(key))
+                {
+                    Retire(key);
+                    continue;
+                }
+                // Упрощённая оболочка загружается заново целиком, вместе с коллайдером.
+                if (!_coarse.Contains(key)) _stale.Add(key);
+                _pendingSections.Enqueue(key);
+            }
+            _dirtySections.Clear();
+            _collisionDirty.Clear();
+        }
+
+        private void RebuildCollider(Vector2Int key, int gap)
+        {
+            if (!_loaded.Contains(key)) return;
+            if (_coarse.Contains(key))
+            {
+                DropCollider(key);
+                return;
+            }
+            CollectSection(key, gap, true, false);
+            ApplyCollider(key);
+        }
+
+        // Задняя стенка исходного тела держалась и на краях, которые ушли с обломком.
+        private void MarkBacking(Asteroid body, Asteroid piece, HashSet<(int q, int r)> voids, int gap)
+        {
+            foreach (var start in voids)
+            foreach (var d in Neighbors)
+            {
+                if (!piece.Slots.ContainsKey((start.q - d.q, start.r - d.r))) continue;
+                var key = start;
+                for (int i = 0; i < gap * 2 && (body.Excavated.Contains(key) || body.Caves.Contains(key)); i++)
+                {
+                    _dirtySections.Add(SectionAt(body.Layout.Center(key)));
+                    key = (key.q + d.q, key.r + d.r);
+                }
+            }
+        }
+
         internal void RebuildCuts(Asteroid body, int gap)
         {
             if (!_streaming)
@@ -453,7 +552,7 @@ namespace Undergrid.Expedition
             }
             CancelPending();
             foreach (var key in _dirtySections)
-                if (_loaded.Contains(key)) BuildSection(key, gap, _collisionDirty.Contains(key), true);
+                if (_loaded.Contains(key)) BuildSection(key, gap, _collisionDirty.Contains(key) || NeedsCollider(key), true);
             _dirtySections.Clear();
             _collisionDirty.Clear();
         }

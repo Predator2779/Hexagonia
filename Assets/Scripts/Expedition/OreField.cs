@@ -586,14 +586,10 @@ namespace Undergrid.Expedition
             Vector2 velocity = parent.linearVelocity;
             Vector2 center = parent.worldCenterOfMass;
             float spin = parent.angularVelocity;
-            var groups = HexConnectivity.Partition(source.Slots.Keys);
+            // Края выреза собраны при проверке связности.
+            source.Connectivity ??= new ChunkConnectivity(source.Slots.Keys);
+            var groups = source.Connectivity.Detached(_cutBoundary);
             if (groups.Count == 0)
-            {
-                RemoveBody(source);
-                return;
-            }
-
-            if (groups.Count == 1)
             {
                 source.ApplyCut(removed, MassOf(removed));
                 return;
@@ -601,44 +597,72 @@ namespace Undergrid.Expedition
 
             CancelRequest(source);
             // У всех фрагментов остаётся исходная локальная сетка, включая поворот и положение гексов.
-            var fragments = new List<Asteroid> { source };
-            for (int i = 1; i < groups.Count; i++)
+            var pieces = new List<Asteroid>();
+            foreach (var group in groups)
             {
                 Asteroid piece = CreateBody(source.transform.position, source.transform.rotation, source.Profile, source.Layout, source.Survey);
                 piece.Kind = source.Kind;
                 piece.IsDebris = source.IsDebris;
                 piece.HasTunnels = source.HasTunnels;
                 ApplyAppearance(piece);
-                piece.Excavated.UnionWith(source.Excavated);
-                piece.Caves.UnionWith(source.Caves);
-                foreach (var key in groups[i])
+                piece.Cells.EnsureCapacity(group.Count);
+                piece.Slots.EnsureCapacity(group.Count);
+                foreach (var key in group)
                 {
                     if (!source.Cells.TryGetValue(key, out RockCell cell)) continue;
                     source.Remove(cell);
                     piece.Add(cell);
                 }
-                fragments.Add(piece);
+                CopyVoids(source, piece);
+                pieces.Add(piece);
             }
 
-            foreach (Asteroid piece in fragments)
+            source.ApplySplit(this, removed, pieces);
+            CarryMotion(parent);
+            foreach (Asteroid piece in pieces)
             {
                 piece.Recalculate(this);
-                if (piece.Geometry == null)
-                {
-                    Vector2 focus = (_carrier - (Vector2)piece.transform.position).sqrMagnitude <
-                        (_observer - (Vector2)piece.transform.position).sqrMagnitude ? _carrier : _observer;
-                    BuildGeometry(piece, piece.transform.InverseTransformPoint(focus));
-                }
+                Vector2 focus = (_carrier - (Vector2)piece.transform.position).sqrMagnitude <
+                    (_observer - (Vector2)piece.transform.position).sqrMagnitude ? _carrier : _observer;
+                piece.Survey.CopyExcavation(source.Survey, piece);
+                BuildGeometry(piece, piece.transform.InverseTransformPoint(focus));
                 Rigidbody2D body = piece.Body;
-                Vector2 arm = body.worldCenterOfMass - center;
-                body.linearVelocity = velocity + Vector2.Perpendicular(arm) * (spin * Mathf.Deg2Rad);
-                body.angularVelocity = spin;
-                if (piece == source) continue;
+                CarryMotion(body);
                 Vector2 apart = body.worldCenterOfMass - parent.worldCenterOfMass;
                 float reducedMass = body.mass * parent.mass / (body.mass + parent.mass);
                 Vector2 impulse = apart.normalized * Mathf.Min(MaxSplitImpulse, _separation * reducedMass);
                 body.AddForce(impulse, ForceMode2D.Impulse);
                 parent.AddForce(-impulse, ForceMode2D.Impulse);
+            }
+
+            // Каждая часть продолжает движение той точки тела, где оказался её центр масс.
+            void CarryMotion(Rigidbody2D body)
+            {
+                Vector2 arm = body.worldCenterOfMass - center;
+                body.linearVelocity = velocity + Vector2.Perpendicular(arm) * (spin * Mathf.Deg2Rad);
+                body.angularVelocity = spin;
+            }
+        }
+
+        // Обломку нужна только выработка рядом с ним: задняя стенка держится на двух его краях,
+        // а отметки разведки не выходят за радиус выреза.
+        private static void CopyVoids(Asteroid source, Asteroid piece)
+        {
+            HexLayout layout = source.Layout;
+            Vector2 margin = Vector2.one * (AsteroidSurvey.DigRadius + layout.Scale);
+            Vector2 low = piece.Low - margin, high = piece.High + margin;
+            // Ряды старой деформированной сетки изгибаются и могут выйти за габарит.
+            bool whole = layout.Extent != 0;
+            Copy(source.Excavated, piece.Excavated);
+            Copy(source.Caves, piece.Caves);
+
+            void Copy(HashSet<(int q, int r)> from, HashSet<(int q, int r)> to)
+            {
+                foreach (var key in from)
+                {
+                    Vector2 point = layout.Center(key);
+                    if (whole || point.x >= low.x && point.x <= high.x && point.y >= low.y && point.y <= high.y) to.Add(key);
+                }
             }
         }
 

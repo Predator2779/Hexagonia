@@ -258,6 +258,18 @@ namespace Undergrid.Expedition
             RefreshGeometry();
         }
 
+        /// <summary>Обновляет тело после раскола, не перестраивая его нетронутую часть.</summary>
+        /// <param name="field">Поле с массами пород.</param>
+        /// <param name="removed">Выкопанная клетка, которая разделила тело.</param>
+        /// <param name="pieces">Обломки с породой, которая ушла из этого тела.</param>
+        internal void ApplySplit(OreField field, RockCell removed, List<Asteroid> pieces)
+        {
+            Recalculate(field);
+            Geometry?.RebuildSplit(this, removed, pieces, _backingGap);
+            // Замена коллайдеров сбрасывает центр масс и момент инерции.
+            SetMass();
+        }
+
         private void SetMass()
         {
             Vector2 center = WeightedCenter();
@@ -315,7 +327,6 @@ namespace Undergrid.Expedition
             }
 
             RenderRadius = Radius + center.magnitude;
-            Geometry?.Rebuild(this, _backingGap);
             _meshDirty = false;
             _nextMeshUpdate = Time.time + MeshUpdateInterval;
             SetMass();

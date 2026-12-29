@@ -40,6 +40,35 @@ namespace Undergrid.Tests
         }
 
         [Test]
+        public void DetachedPartsMatchFullPartitionAroundEveryCut()
+        {
+            var random = new System.Random(271);
+            var cells = (from q in Enumerable.Range(-20, 40)
+                         from r in Enumerable.Range(-20, 40)
+                         where random.Next(100) < 72 select (q, r)).ToHashSet();
+            var graph = new ChunkConnectivity(cells);
+            int splits = 0;
+            while (cells.Count > 0)
+            {
+                var removed = cells.ElementAt(random.Next(cells.Count));
+                cells.Remove(removed);
+                graph.Remove(removed);
+                var rims = new[] { (1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1) }
+                    .Select(step => (removed.q + step.Item1, removed.r + step.Item2)).Where(cells.Contains).ToList();
+                var around = HexConnectivity.Partition(cells).Where(group => group.Any(rims.Contains)).ToList();
+
+                var detached = graph.Detached(rims);
+
+                Assert.AreEqual(System.Math.Max(0, around.Count - 1), detached.Count);
+                CollectionAssert.AreEqual(around.Skip(1).Select(group => group.Count), detached.Select(group => group.Count));
+                foreach (var part in detached)
+                    CollectionAssert.AreEquivalent(around.Single(group => group.Contains(part[0])), part);
+                splits += detached.Count;
+            }
+            Assert.Greater(splits, 50);
+        }
+
+        [Test]
         public void GapWithAlternateRouteLeavesOnePiece()
         {
             var ring = new[] { (1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1) };
