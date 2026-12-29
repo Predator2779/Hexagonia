@@ -166,6 +166,7 @@ namespace Undergrid.Expedition
                         else { _message = "Сохранённый рейс недоступен"; Draw(); }
                     }, RunArchive.HasSave, true);
                     Button("Начать стандартный рейс", () => StartWorld(RunArchive.WorldOptions.Defaults()));
+                    Button("Создать мир", () => Open(Page.World));
                     Button("Громкость", () => Audio(Page.Title));
                     break;
                 case Page.World:
@@ -244,30 +245,36 @@ namespace Undergrid.Expedition
             {
                 case WorldPage.Map:
                     WorldInteger("Seed сектора", _draft.seed, value => _draft.seed = value);
-                    WorldNumber("Ширина карты, м  (480–16 384)", 2f * _draft.radius, value => _draft.radius = value * 0.5f);
-                    WorldNumber($"Средний диаметр астероида, м  (1–{RunArchive.WorldOptions.MaxAverageDiameter})",
-                        _draft.averageDiameter, value => _draft.averageDiameter = value);
-                    WorldInteger("Разброс от среднего, %  (0–100)", _draft.sizeSpread, value => _draft.sizeSpread = value);
-                    WorldNumber("Тел на 100 × 100 м  (0–48)", _draft.density, value => _draft.density = value);
-                    WorldInteger("Участки со скоплениями, %", _draft.clusterFrequency, value => _draft.clusterFrequency = value);
-                    WorldInteger("Плотность скоплений сверх обычной, %  (0–500)", _draft.clusterDensity,
-                        value => _draft.clusterDensity = value);
+                    var radius = RunArchive.WorldOptions.RadiusRange;
+                    WorldNumber("Ширина карты, м", 2f * _draft.radius, (2f * radius.min, 2f * radius.max),
+                        value => _draft.radius = value * 0.5f);
+                    WorldNumber("Средний диаметр астероида, м", _draft.averageDiameter, RunArchive.WorldOptions.DiameterRange,
+                        value => _draft.averageDiameter = value);
+                    WorldPercent("Разброс от среднего, %", _draft.sizeSpread, value => _draft.sizeSpread = value);
+                    WorldNumber("Тел на 100 × 100 м", _draft.density, RunArchive.WorldOptions.DensityRange,
+                        value => _draft.density = value);
+                    WorldPercent("Участки со скоплениями, %", _draft.clusterFrequency, value => _draft.clusterFrequency = value);
+                    WorldInteger("Плотность скоплений сверх обычной, %", _draft.clusterDensity,
+                        value => _draft.clusterDensity = value, RunArchive.WorldOptions.ClusterDensityRange);
                     break;
                 case WorldPage.Minerals:
-                    WorldInteger("Разнообразие руды, %", _draft.oreVariety, value => _draft.oreVariety = value);
-                    WorldInteger("Заполненность рудами, %", _draft.oreFill, value => _draft.oreFill = value);
+                    WorldPercent("Разнообразие руды, %", _draft.oreVariety, value => _draft.oreVariety = value);
+                    WorldPercent("Заполненность рудами, %", _draft.oreFill, value => _draft.oreFill = value);
                     Label("0% руды даёт только камень. При 100% все блоки состоят из доступных руд. "
                         + "К-17 имеет фиксированный состав.", 15, TextColor, 51);
                     break;
                 case WorldPage.Structures:
-                    WorldInteger("Мелкие обломки, %", _draft.debrisPercent, value => _draft.debrisPercent = value);
-                    WorldInteger("Подходящие астероиды с тоннелями, %", _draft.tunnelPercent, value => _draft.tunnelPercent = value);
+                    WorldPercent("Мелкие обломки, %", _draft.debrisPercent, value => _draft.debrisPercent = value);
+                    WorldPercent("Подходящие астероиды с тоннелями, %", _draft.tunnelPercent, value => _draft.tunnelPercent = value);
                     break;
                 case WorldPage.Motion:
-                    WorldInteger("Быстрые среди малых и средних тел, %", _draft.fastBodies, value => _draft.fastBodies = value);
-                    WorldNumber("Скорость быстрых тел до, м/с  (0–18)", _draft.fastSpeed, value => _draft.fastSpeed = value);
-                    WorldNumber("Медленный дрейф до, м/с  (0–3)", _draft.driftSpeed, value => _draft.driftSpeed = value);
-                    WorldNumber("Вращение до, град/с  (0–18)", _draft.spinSpeed, value => _draft.spinSpeed = value);
+                    WorldPercent("Быстрые среди малых и средних тел, %", _draft.fastBodies, value => _draft.fastBodies = value);
+                    WorldNumber("Скорость быстрых тел до, м/с", _draft.fastSpeed, RunArchive.WorldOptions.FastSpeedRange,
+                        value => _draft.fastSpeed = value);
+                    WorldNumber("Медленный дрейф до, м/с", _draft.driftSpeed, RunArchive.WorldOptions.DriftSpeedRange,
+                        value => _draft.driftSpeed = value);
+                    WorldNumber("Вращение до, град/с", _draft.spinSpeed, RunArchive.WorldOptions.SpinSpeedRange,
+                        value => _draft.spinSpeed = value);
                     Label("Для каждого тела выбираются направление и скорость в пределах заданных значений.", 15, TextColor, 35);
                     break;
             }
@@ -298,24 +305,46 @@ namespace Undergrid.Expedition
             }, accent: _worldPage == page, parent: row);
         }
 
-        private void WorldInteger(string caption, int initial, Action<int> changed)
+        private void WorldPercent(string caption, int initial, Action<int> changed) =>
+            WorldInteger(caption, initial, changed, RunArchive.WorldOptions.PercentRange);
+
+        private void WorldInteger(string caption, int initial, Action<int> changed, (float min, float max)? range = null)
         {
-            InputRow(caption, initial.ToString(CultureInfo.InvariantCulture)).onValueChanged.AddListener(value =>
+            var box = InputRow(WithRange(caption, range), initial.ToString(CultureInfo.InvariantCulture));
+            box.onValueChanged.AddListener(value =>
             {
                 if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int result))
                     changed(result);
             });
+            if (range is { } limits) ClampOnEndEdit(box, limits);
         }
 
-        private void WorldNumber(string caption, float initial, Action<float> changed)
+        private void WorldNumber(string caption, float initial, (float min, float max) range, Action<float> changed)
         {
-            InputRow(caption, initial.ToString("0.##", CultureInfo.InvariantCulture), decimalNumber: true)
-                .onValueChanged.AddListener(value =>
-                {
-                    if (float.TryParse(value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out float result))
-                        changed(result);
-                });
+            var box = InputRow(WithRange(caption, range), initial.ToString("0.##", CultureInfo.InvariantCulture), decimalNumber: true);
+            box.onValueChanged.AddListener(value =>
+            {
+                if (TryNumber(value, out float result)) changed(result);
+            });
+            ClampOnEndEdit(box, range);
         }
+
+        private static string WithRange(string caption, (float min, float max)? range) => range is { } limits
+            ? $"{caption}  ({limits.min.ToString("0", CultureInfo.InvariantCulture)}–{limits.max.ToString("0", CultureInfo.InvariantCulture)})"
+            : caption;
+
+        // Число вне диапазона исправляется прямо в поле, чтобы игрок видел, с каким значением создастся мир.
+        private static void ClampOnEndEdit(InputField box, (float min, float max) range)
+        {
+            box.onEndEdit.AddListener(value =>
+            {
+                if (TryNumber(value, out float result) && (result < range.min || result > range.max))
+                    box.text = Mathf.Clamp(result, range.min, range.max).ToString("0.##", CultureInfo.InvariantCulture);
+            });
+        }
+
+        private static bool TryNumber(string value, out float result) =>
+            float.TryParse(value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out result);
 
         private void PresetOperation(bool load)
         {

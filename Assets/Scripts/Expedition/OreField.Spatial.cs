@@ -61,7 +61,7 @@ namespace Undergrid.Expedition
             float speed = Mathf.Max(_pilotVelocity.magnitude, _shipVelocity.magnitude);
             float stopping = Mathf.Max(StoppingDistance(_pilotVelocity), StoppingDistance(_shipVelocity));
             float reach = Mathf.Max(Mathf.Max(preload + RetainMargin, ImmediateRange + stopping),
-                CollisionMargin + 2 * LargeBodyRadius + 1 + _world.fastSpeed * PreparationTime);
+                CollisionMargin + 2 * LargeBodyRadius + 1 + Mathf.Max(_world.fastSpeed, _world.driftSpeed) * PreparationTime);
             reach += speed * PreparationTime;
             if (_viewHalfSize.x > 0 && (_viewCenter - _observer).sqrMagnitude <= Square(50))
                 reach = Mathf.Max(reach, (_viewCenter - _observer).magnitude + _viewHalfSize.magnitude + ViewMargin + _observerLead);

@@ -28,7 +28,16 @@ namespace Undergrid.Expedition
         internal sealed class WorldOptions
         {
             internal const int DefaultOreVariety = 75;
-            internal const int MaxAverageDiameter = 240;
+            // Верхние границы взяты с запасом для стресс-тестов. Уменьшать их нельзя: Normalized применяется и к старым сохранениям.
+            // Плотность и скопления ограничены вместе: в районе должно быть меньше 1024 тел, иначе повторятся их номера.
+            internal static readonly (float min, float max) RadiusRange = (240, 8192);
+            internal static readonly (float min, float max) DiameterRange = (1, 240);
+            internal static readonly (float min, float max) DensityRange = (0, 60);
+            internal static readonly (float min, float max) ClusterDensityRange = (0, 1000);
+            internal static readonly (float min, float max) PercentRange = (0, 100);
+            internal static readonly (float min, float max) FastSpeedRange = (0, 30);
+            internal static readonly (float min, float max) DriftSpeedRange = (0, 10);
+            internal static readonly (float min, float max) SpinSpeedRange = (0, 45);
             internal const int DefaultOreFill = 32;
             internal const float DefaultDriftSpeed = 0.13f;
             internal const float DefaultSpinSpeed = 1.4f;
@@ -59,25 +68,28 @@ namespace Undergrid.Expedition
             internal WorldOptions Normalized()
             {
                 var result = (WorldOptions)MemberwiseClone();
-                result.radius = Bound(radius, 640f, 240f, Streamed ? 8192f : 1280f);
-                result.averageDiameter = Bound(averageDiameter, 5f, 1f, MaxAverageDiameter);
-                result.sizeSpread = Mathf.Clamp(sizeSpread, 0, 100);
-                result.density = Bound(density, 8f, 0f, 48f);
-                result.clusterFrequency = Mathf.Clamp(clusterFrequency, 0, 100);
-                result.clusterDensity = Mathf.Clamp(clusterDensity, 0, 500);
-                result.oreVariety = Mathf.Clamp(oreVariety, 0, 100);
-                result.oreFill = Mathf.Clamp(oreFill, 0, 100);
-                result.debrisPercent = Mathf.Clamp(debrisPercent, 0, 100);
-                result.tunnelPercent = Mathf.Clamp(tunnelPercent, 0, 100);
-                result.fastBodies = Mathf.Clamp(fastBodies, 0, 100);
-                result.fastSpeed = Bound(fastSpeed, 5f, 0f, 18f);
-                result.driftSpeed = Bound(driftSpeed, DefaultDriftSpeed, 0f, 3f);
-                result.spinSpeed = Bound(spinSpeed, DefaultSpinSpeed, 0f, 18f);
+                result.radius = Bound(radius, 640f, (RadiusRange.min, Streamed ? RadiusRange.max : 1280f));
+                result.averageDiameter = Bound(averageDiameter, 5f, DiameterRange);
+                result.sizeSpread = Bound(sizeSpread, PercentRange);
+                result.density = Bound(density, 8f, DensityRange);
+                result.clusterFrequency = Bound(clusterFrequency, PercentRange);
+                result.clusterDensity = Bound(clusterDensity, ClusterDensityRange);
+                result.oreVariety = Bound(oreVariety, PercentRange);
+                result.oreFill = Bound(oreFill, PercentRange);
+                result.debrisPercent = Bound(debrisPercent, PercentRange);
+                result.tunnelPercent = Bound(tunnelPercent, PercentRange);
+                result.fastBodies = Bound(fastBodies, PercentRange);
+                result.fastSpeed = Bound(fastSpeed, 5f, FastSpeedRange);
+                result.driftSpeed = Bound(driftSpeed, DefaultDriftSpeed, DriftSpeedRange);
+                result.spinSpeed = Bound(spinSpeed, DefaultSpinSpeed, SpinSpeedRange);
                 return result;
             }
 
-            private static float Bound(float value, float fallback, float min, float max) =>
-                float.IsNaN(value) || float.IsInfinity(value) ? fallback : Mathf.Clamp(value, min, max);
+            private static int Bound(int value, (float min, float max) range) =>
+                Mathf.Clamp(value, (int)range.min, (int)range.max);
+
+            private static float Bound(float value, float fallback, (float min, float max) range) =>
+                float.IsNaN(value) || float.IsInfinity(value) ? fallback : Mathf.Clamp(value, range.min, range.max);
         }
 
         /// <summary>Состояние игры без массива геологии, отдельно сериализуемое при записи.</summary>
