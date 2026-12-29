@@ -169,8 +169,9 @@ namespace Undergrid.Expedition
             rock.Body.Overlap(SolidColliders, _collisionOverlaps);
             foreach (Collider2D collider in _collisionOverlaps)
             {
+                // Точное расстояние между изрытыми контурами занимает десятки миллисекунд, поэтому считается последним.
                 if (collider.attachedRigidbody == rock.Body || !collider.TryGetComponent(out Asteroid other) ||
-                    rock.Body.Distance(collider).distance > -OverlapDepth) continue;
+                    !CanSeparate(rock, other) || rock.Body.Distance(collider).distance > -OverlapDepth) continue;
                 neighbor = other;
                 break;
             }
@@ -181,17 +182,22 @@ namespace Undergrid.Expedition
                 TryPlaceBeside(smaller ? neighbor : rock, smaller ? rock : neighbor);
         }
 
+        private bool CanSeparate(Asteroid first, Asteroid second) =>
+            first.RenderRadius <= LargeBodyRadius && second.RenderRadius <= LargeBodyRadius &&
+            (CanRelocate(first) || CanRelocate(second));
+
+        private bool CanRelocate(Asteroid rock) => rock.Body != _collisionTow && rock.Body != _collisionSupport &&
+            !rock.IsContractSample && rock.CampaignSite == 0 && !InViewport(rock.Body.position, rock.RenderRadius, ViewMargin);
+
         /// <summary>Ставит тело на ближайшее свободное место рядом с соседом, сохраняя его скорость.</summary>
         /// <returns>Ложь, если тело или место видны игроку, тело нельзя двигать либо рядом всё занято.</returns>
         private bool TryPlaceBeside(Asteroid rock, Asteroid neighbor)
         {
+            if (!CanRelocate(rock)) return false;
+
             Rigidbody2D body = rock.Body;
             Vector2 center = body.position;
             float radius = rock.RenderRadius;
-            if (body == _collisionTow || body == _collisionSupport || rock.IsContractSample || rock.CampaignSite != 0 ||
-                radius > LargeBodyRadius || neighbor.RenderRadius > LargeBodyRadius ||
-                InViewport(center, radius, ViewMargin)) return false;
-
             Vector2 origin = neighbor.Body.position;
             Vector2 away = center == origin ? Vector2.right : (center - origin).normalized;
             for (int ring = 0; ring < PlacementRings; ring++)
