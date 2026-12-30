@@ -21,7 +21,6 @@ namespace Hexagonia.Expedition
         private const float MaxLandingSpeed = 3.5f;
         private static readonly float[] HullProbes = { 0, -0.26f, 0.26f, -0.44f, 0.44f };
         private static readonly float[] BerthShifts = { 0, -0.4f, 0.4f, -0.8f, 0.8f, -1.3f, 1.3f, -1.9f, 1.9f, -2.5f, 2.5f };
-        private readonly System.Collections.Generic.List<Collider2D> _around = new();
         private readonly float[] _heights = new float[HullSamples];
         private readonly Rigidbody2D _ship;
         private readonly Rigidbody2D _station;
@@ -79,38 +78,8 @@ namespace Hexagonia.Expedition
             _extraReach = extraReach;
         }
 
-        /// <summary>Ищет место посадки: сначала под днищем, затем ближайшую поверхность с любой стороны.</summary>
-        /// <param name="facing">Куда смотрит нос: 1 — вправо, −1 — влево.</param>
-        /// <param name="hit">Точка поверхности под местом посадки.</param>
-        internal bool TryFindSurface(int facing, out RaycastHit2D hit)
-        {
-            TooFast = false;
-            return TryFindBelow(facing, out hit) || TryFindAround(facing, out hit);
-        }
-
-        private bool TryFindAround(int facing, out RaycastHit2D hit)
-        {
-            hit = default;
-            var filter = new ContactFilter2D();
-            filter.SetLayerMask(_surfaceMask);
-            Physics2D.OverlapCircle(_ship.position, _hullRadius + _extraReach, filter, _around);
-            float nearest = float.PositiveInfinity;
-            Vector2 target = Vector2.zero;
-            foreach (Collider2D surface in _around)
-            {
-                if (!surface.attachedRigidbody) continue;
-                Vector2 point = surface.ClosestPoint(_ship.position);
-                float distance = (point - _ship.position).sqrMagnitude;
-                if (distance >= nearest || distance < 0.0001f) continue;
-                nearest = distance;
-                target = point;
-            }
-            if (float.IsPositiveInfinity(nearest)) return false;
-
-            Vector2 toward = (target - _ship.position).normalized;
-            hit = Physics2D.Raycast(_ship.position, toward, Mathf.Sqrt(nearest) + 0.1f, _surfaceMask);
-            return hit.rigidbody && hit.fraction > 0 && CanTouch(hit) && FindBerth(hit, HorizonAt(hit), facing);
-        }
+        /// <summary>Рядом есть поверхность с любой стороны корабля.</summary>
+        internal bool NearSurface => Physics2D.OverlapCircle(_ship.position, _hullRadius + _extraReach, _surfaceMask);
 
         private Vector2 HorizonAt(RaycastHit2D hit) => hit.rigidbody.TryGetComponent(out Asteroid rock)
             ? rock.Horizon(hit.point, hit.normal, _hullSize.x) : hit.normal;
@@ -123,8 +92,12 @@ namespace Hexagonia.Expedition
             return slow;
         }
 
-        private bool TryFindBelow(int facing, out RaycastHit2D hit)
+        /// <summary>Ищет место посадки только под днищем.</summary>
+        /// <param name="facing">Куда смотрит нос: 1 — вправо, −1 — влево.</param>
+        /// <param name="hit">Точка поверхности под местом посадки.</param>
+        internal bool TryFindSurface(int facing, out RaycastHit2D hit)
         {
+            TooFast = false;
             Vector2 up = Up;
             Vector2 across = -Vector2.Perpendicular(up);
             foreach (float probe in HullProbes)

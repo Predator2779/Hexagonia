@@ -64,7 +64,8 @@ namespace Hexagonia.Expedition
                 _parking.Park(_landingSurface, ShipFacing);
             }
             else if (LandPressed)
-                Notify(_parking.TooFast ? "Слишком быстро для посадки. Тормозите пробелом" : "Подлетите ближе к поверхности");
+                Notify(_parking.TooFast ? "Слишком быстро для посадки. Тормозите пробелом" :
+                    _parking.NearSurface ? "Поверните корабль днищем к поверхности: Q/E" : "Подлетите ближе к поверхности");
         }
 
         private void ProbeDock()
