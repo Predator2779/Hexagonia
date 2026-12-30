@@ -33,6 +33,15 @@
 
     canvas.addEventListener('contextmenu', event => event.preventDefault());
 
+    // Ctrl сажает корабль, а Ctrl+W закрывает вкладку. Игра не может запретить это сочетание, поэтому страница переспрашивает.
+    let ctrlHeld = false;
+    window.addEventListener('keydown', event => { ctrlHeld = event.ctrlKey; }, true);
+    window.addEventListener('keyup', event => { ctrlHeld = event.ctrlKey; }, true);
+    window.addEventListener('blur', () => { ctrlHeld = false; });
+    window.addEventListener('beforeunload', event => {
+      if (ctrlHeld && loading.hidden) event.preventDefault();
+    });
+
     const loader = document.createElement('script');
     loader.src = 'Build/{{{ LOADER_FILENAME }}}';
     loader.onerror = () => showError('Не удалось загрузить Hexagonia. Обновите страницу.');
