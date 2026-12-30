@@ -74,7 +74,7 @@ namespace Hexagonia.Expedition
             _campaignLights[2].color = radar ? online : idle;
         }
         internal void OpenHold(Sortie cargo) => _menu.ShowHold(cargo);
-        internal Vector2 Dock => _root.TransformPoint(new Vector2(1.7f, SurfaceY + 1.21f));
+        internal Vector2 Dock => _root.TransformPoint(new Vector2(1.7f, SurfaceY + LandingGear.Belly + LandingFit.UsualLeg));
         internal Vector2 Terminal => Inside ? (Vector2)_root.TransformPoint(new Vector2(ConsoleX, DeckY + 0.45f)) : Entrance;
 
         internal StationPort(Transform station, int supportLayer, UnityEngine.Events.UnityAction confirmed)

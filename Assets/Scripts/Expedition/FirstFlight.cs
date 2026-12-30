@@ -15,7 +15,7 @@ namespace Hexagonia.Expedition
         [SerializeField, Min(1), Tooltip("Объём ранца в единицах руды")] private int _packSize = 10;
         [SerializeField, Min(1), Tooltip("Объём трюма в единицах руды")] private int _holdSize = 50;
         [SerializeField, Min(1), Tooltip("Дальность добычи в мировых единицах")] private float _reach = 2.2f;
-        [SerializeField, Min(1), Tooltip("Скорость перевозчика в единицах в секунду")] private float _shipSpeed = 5f;
+        [SerializeField, Min(1), Tooltip("Предел скорости корабля без форсажа, м/с")] private float _shipSpeed = 5f;
         [SerializeField, Min(1), Tooltip("Предел скорости корабля на форсаже, м/с")] private float _boostSpeed = 15f;
         [SerializeField, Min(1), Tooltip("Скорость старателя в единицах в секунду")] private float _minerSpeed = 3.8f;
 
@@ -89,7 +89,7 @@ namespace Hexagonia.Expedition
         private FlightEffects _effects;
         [SerializeField, Range(0, 40), Tooltip("Мёртвая зона поворота на поверхности, градусы")]
         private float _surfaceTolerance = 16f;
-        [SerializeField, Min(0.1f), Tooltip("Ускорение перевозчика, м/с²")]
+        [SerializeField, Min(0.1f), Tooltip("Ускорение от заднего двигателя, м/с². Остальные двигатели слабее")]
         private float _shipAcceleration = 3.2f;
         [SerializeField, Min(0.5f), Tooltip("Ближний полудиапазон камеры в метрах")]
         private float _nearZoom = 2.6f;
@@ -106,7 +106,7 @@ namespace Hexagonia.Expedition
         [SerializeField, Min(0.2f), Tooltip("Дальность подбора руды, м")]
         private float _pickupRadius = 0.43f;
         [SerializeField, Min(0.1f), Tooltip("Дальность захвата опоры от края корпуса, м")]
-        private float _parkingReach = 2.8f;
+        private float _parkingReach = 3.5f;
         // Насколько старатель на экране отстаёт от своего положения в физике.
         private Vector2 MinerDisplayLag => _miner.position - (Vector2)_miner.transform.position;
         private StationPort _port;
@@ -193,6 +193,8 @@ namespace Hexagonia.Expedition
             _miner.gameObject.SetActive(false);
             _parking = new ShipParking(_ship, _port.Support, _field.RockMask, _parkingReach);
             _shipSprite = _ship.GetComponent<SpriteRenderer>();
+            _shipTurn = new ShipTurn(_shipSprite, _carrierFront);
+            _gear = new LandingGear(_shipSprite);
             _carrierThrusters = _ship.GetComponent<CarrierThrusters>();
             _ship.gameObject.AddComponent<ShipCollision>().Initialize(OnShipImpact);
             _cabin = new CarrierInterior(_ship, _miner, _shipSprite, _carrierCutaway, _field.RockMask);
@@ -271,30 +273,27 @@ namespace Hexagonia.Expedition
 
             Vector3 pointer = Input.mousePosition;
             Vector2 aim = AimPoint(pointer);
-            _turnInput = Axis(KeyCode.Q, KeyCode.E);
-            _land = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
             _boost = Input.GetKey(KeyCode.LeftShift);
             _jumpHeld = !Cargo.OnBoard && Input.GetKey(KeyCode.Space);
             _jumpPressed |= !Cargo.OnBoard && Input.GetKeyDown(KeyCode.Space);
             if (!Cargo.OnBoard && Cargo.Charge <= 0 && !_emergencyUsed && _motor.Walking &&
                 Input.GetKeyDown(KeyCode.Space))
                 _emergencyPulse = true;
-            _canDock = IsPiloting && !_parking.HoldsShip && _parking.TryFindSurface(out _landingSurface) &&
-                (!Tow || _landingSurface.rigidbody != Tow.Body);
+            if (IsPiloting) ReadShipControls();
+            else
+            {
+                _canDock = false;
+                _turnInput = Axis(KeyCode.Q, KeyCode.E);
+                _land = LandHeld;
+            }
             _canLandMiner = !Cargo.OnBoard && !Walking &&
                 Physics2D.OverlapCircle(_miner.position, 0.36f, _field.RockMask);
-            if (IsPiloting && _parking.HoldsShip && Input.GetKeyDown(KeyCode.Space)) _parking.Lift();
-            else if (_canDock && _land && !_boost)
-            {
-                _parking.Park(_landingSurface);
-            }
             _port.UpdateLight((_canDock || _parking.IsLanding) && _landingSurface.rigidbody == _port.Support, _parking.AtStation);
             _pose.Flip = _miner.transform.InverseTransformPoint(aim).x < 0;
             if (!Cargo.OnBoard) SelectMiningTool();
-            if (IsPiloting && direction.x != 0) _shipSprite.flipX = direction.x < 0;
             if (Input.GetKeyDown(KeyCode.T)) ToggleTow(aim);
             if (Input.GetKeyDown(KeyCode.G) && IsPiloting && Tow) UnloadTow();
-            if (Input.GetKeyDown(KeyCode.C)) Scan(aim);
+            if (Input.GetMouseButtonDown(1)) Scan(aim);
             Step(direction, aim, Input.GetKeyDown(KeyCode.F), Input.GetMouseButton(0), Time.deltaTime);
             string picked = _effects.Collect(Cargo,
                 _pickupRadius * (1f + Contract.Bonus(RecoveryContract.Gear.Magnet, 0.65f, 0.12f)));
@@ -468,7 +467,7 @@ namespace Hexagonia.Expedition
 
             if (_parking.HoldsShip) return;
             float cost = FuelPerSecond * (1f - Contract.Bonus(RecoveryContract.Gear.Fuel, 0.12f, 0.055f));
-            Fuel = Mathf.Max(0, Fuel - (_boost ? 1.8f : _direction.magnitude) * seconds * cost);
+            Fuel = Mathf.Max(0, Fuel - _shipEffort * seconds * cost);
             if (Fuel > 0) return;
             _cable.Release();
             _parking.ParkAtStation(_port.Dock);
@@ -498,30 +497,15 @@ namespace Hexagonia.Expedition
                 _effects.Play(FlightSounds.Cue.Lock);
             }
             float turn = _turnInput * _turnSpeed * Time.fixedDeltaTime;
-            float speed = _shipSpeed / (1 + 0.6f * _cable.LoadRatio);
             Vector2 flightInput = Pilot.transform.TransformDirection(_direction);
             bool steering = !_parking.HoldsShip && IsPiloting && Fuel > 0;
             if (!steering)
             {
                 _shipTurnRate = 0;
+                _shipEffort = 0;
                 _carrierThrust = Vector2.zero;
             }
-            if (steering)
-            {
-                bool boost = _boost;
-                _shipTurnRate = Mathf.MoveTowards(_shipTurnRate, _turnInput * _turnSpeed,
-                    Time.fixedDeltaTime * _turnSpeed / _shipTurnTime);
-                if (_shipTurnRate != 0) _ship.MoveRotation(_ship.rotation + _shipTurnRate * Time.fixedDeltaTime);
-                Vector2 gravity = _field.GravityAt(_ship.position, 0.5f);
-                float acceleration = _shipAcceleration * (1f + Contract.Bonus(RecoveryContract.Gear.Drive, 0.35f, 0.085f))
-                    / (1 + _cable.LoadRatio);
-                Vector2 forward = (Vector2)_ship.transform.right * (_shipSprite.flipX ? -1 : 1);
-                Vector2 drive = boost
-                    ? ProspectorMotor.Accelerate(_ship, flightInput, forward, gravity, acceleration * 1.9f, _boostSpeed)
-                    : ProspectorMotor.Steer(_ship, flightInput * speed, gravity, acceleration);
-                _cable.AssistPull(drive);
-                _carrierThrust = _ship.transform.InverseTransformDirection(drive);
-            }
+            if (steering) FlyShip();
             else if (!_parking.HoldsShip)
                 _ship.AddForce(_field.GravityAt(_ship.position, 0.5f) * _ship.mass);
             else if (_parking.AtStation && Hull < 100)
@@ -553,7 +537,7 @@ namespace Hexagonia.Expedition
             _cable.Draw();
             if (!_running) return;
             _cabin.Draw();
-            _carrierThrusters?.UpdateThrust(_carrierThrust, _shipTurnRate / _turnSpeed, _boost);
+            DrawShip();
             if (MenuOpen)
             {
                 _sky.Follow(_camera);
@@ -605,11 +589,12 @@ namespace Hexagonia.Expedition
                     };
                 if (IsPiloting)
                 {
-                    if (_parking.IsLanding) return "Посадка · Пробел для отмены";
+                    if (_parking.IsLanding) return "Посадка · Ctrl для отмены";
                     if (ReceiverOnline && Tow && Tow.IsContractSample && (_parking.AtStation && TowInPort || InRecoveryBay(Tow))) return "G · Сдать груз     F · Встать";
                     if (Tow && !Tow.IsContractSample && InRecoveryBay(Tow)) return "T · Отцепить груз в приёмке";
-                    if (_parking.IsParked) return "F · Встать из кресла     Пробел · Взлететь";
-                    return _canDock ? "Ctrl · Посадить корабль" : "F · Встать из кресла";
+                    if (_parking.IsParked) return "F · Встать из кресла     Ctrl · Взлететь";
+                    return _canDock ? "Ctrl · Посадить корабль     Пробел · Тормоз"
+                        : "Пробел · Тормоз     R · Разворот     F · Встать";
                 }
                 if (NearSource) return "F · Забрать источник";
                 if (_port.NearLadder(_miner.position)) return "F · Взяться за лестницу";
@@ -727,7 +712,8 @@ namespace Hexagonia.Expedition
         private void ResetIntent()
         {
             _direction = Vector2.zero;
-            _boost = _land = _emergencyPulse = _jumpPressed = _jumpHeld = false;
+            _boost = _land = _seekSurface = _braking = _emergencyPulse = _jumpPressed = _jumpHeld = false;
+            _throttle = Vector2.zero;
             _turnInput = 0;
         }
 
@@ -824,6 +810,7 @@ namespace Hexagonia.Expedition
             DisposeRecorders();
 #endif
             _cabin?.Release();
+            _gear?.Release();
             _port?.Release();
             if (_sourceSprite) Destroy(_sourceSprite);
             _effects?.Release();

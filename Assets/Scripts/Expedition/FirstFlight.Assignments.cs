@@ -195,7 +195,7 @@ namespace Hexagonia.Expedition
             ? "Кристаллическая жила · контракт выполнен"
             : _surveyedCrystalloid
                 ? $"Кристаллическая жила · {Mathf.Min(Cargo.CrystalUnitsSold, CrystalTarget)}/{CrystalTarget}\nПродайте аметист или светокристалл · {CrystalReward} кр."
-                : $"Кристаллическая жила · разведка · {SurveyReward} кр.\nПодлетите к отметке и просканируйте кристаллоид клавишей C";
+                : $"Кристаллическая жила · разведка · {SurveyReward} кр.\nПодлетите к отметке и просканируйте кристаллоид правой кнопкой мыши";
 
         private bool JobAccepted(int bit) => (_acceptedJobs & bit) != 0;
         private bool JobTracked(int bit) => JobAccepted(bit) && (_trackedJobs & bit) != 0;

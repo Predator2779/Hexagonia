@@ -9,7 +9,7 @@ namespace Hexagonia.Expedition
         private const float VisibleThrust = 0.08f;
         private const float ReferenceAcceleration = 3.2f;
 
-        [SerializeField, Tooltip("Группа сопел. Отражается вместе со спрайтом корабля.")]
+        [SerializeField, Tooltip("Группа сопел. Поворачивается вместе с носом корабля.")]
         private Transform _nozzles;
 
         [SerializeField] private ParticleSystem _rear, _front, _down, _up;
@@ -58,10 +58,16 @@ namespace Hexagonia.Expedition
                 if (system) system.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
-        internal void UpdateThrust(Vector2 localAcceleration, float turn, bool boost)
+        /// <summary>Включает сопла, которые дают заданное ускорение и поворот.</summary>
+        /// <param name="localAcceleration">Ускорение в координатах корпуса, м/с².</param>
+        /// <param name="turn">Скорость наклона от −1 до 1.</param>
+        /// <param name="boost">Основные двигатели работают на форсаже.</param>
+        /// <param name="heading">Угол носа вокруг вертикальной оси: 0 — вправо, 180 — влево.</param>
+        /// <param name="yaw">Струи разворота: положительные у носа, отрицательные у хвоста.</param>
+        internal void UpdateThrust(Vector2 localAcceleration, float turn, bool boost, float heading, float yaw)
         {
             float mirror = _hull.flipX ? -1f : 1f;
-            _nozzles.localRotation = _nozzleRotation * Quaternion.Euler(0, mirror < 0 ? 180f : 0f, 0);
+            _nozzles.localRotation = _nozzleRotation * Quaternion.Euler(0, heading, 0);
             float along = localAcceleration.x * mirror / ReferenceAcceleration;
             float across = localAcceleration.y / ReferenceAcceleration;
             float rotation = turn * mirror;
@@ -70,10 +76,10 @@ namespace Hexagonia.Expedition
             Drive(1, boost ? 0 : -along);
             Drive(2, across);
             Drive(3, -across);
-            Drive(4, rotation);
-            Drive(5, -rotation);
-            Drive(6, rotation);
-            Drive(7, -rotation);
+            Drive(4, Mathf.Max(rotation, yaw));
+            Drive(5, Mathf.Max(-rotation, yaw));
+            Drive(6, Mathf.Max(rotation, -yaw));
+            Drive(7, Mathf.Max(-rotation, -yaw));
             Drive(8, boost ? along : 0);
             Drive(9, boost ? -along : 0);
         }

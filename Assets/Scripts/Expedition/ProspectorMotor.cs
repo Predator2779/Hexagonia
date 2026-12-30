@@ -262,24 +262,19 @@ namespace Hexagonia.Expedition
             }
         }
 
-        /// <summary>Разгоняет тело с постоянной тягой. На предельной скорости тяга только поворачивает её направление.</summary>
-        /// <param name="body">Тело корабля или старателя.</param>
+        /// <summary>Разгоняет тело с постоянной тягой.</summary>
+        /// <param name="body">Тело старателя.</param>
         /// <param name="input">Желаемое направление. При нулевом тяга продолжает текущее движение.</param>
         /// <param name="forward">Направление для старта с места.</param>
         /// <param name="gravity">Притяжение, которое действует вместе с тягой.</param>
         /// <param name="thrust">Ускорение, м/с².</param>
-        /// <param name="limit">Предел скорости, м/с. Тело, которое уже летит быстрее, не тормозит.</param>
         /// <returns>Ускорение от тяги без притяжения.</returns>
         internal static Vector2 Accelerate(Rigidbody2D body, Vector2 input, Vector2 forward, Vector2 gravity,
-            float thrust, float limit = float.PositiveInfinity)
+            float thrust)
         {
             Vector2 heading = input.sqrMagnitude > 0.01f ? input.normalized :
                 body.linearVelocity.sqrMagnitude > 0.09f ? body.linearVelocity.normalized : forward;
             Vector2 acceleration = heading * thrust;
-            Vector2 next = body.linearVelocity + acceleration * Time.fixedDeltaTime;
-            float ceiling = Mathf.Max(limit, body.linearVelocity.magnitude);
-            if (next.sqrMagnitude > ceiling * ceiling)
-                acceleration = (next.normalized * ceiling - body.linearVelocity) / Time.fixedDeltaTime;
             body.AddForce((acceleration + gravity) * body.mass);
             return acceleration;
         }

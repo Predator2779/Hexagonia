@@ -260,6 +260,7 @@ MonoBehaviour:
   _boostSpeed: 15
   _minerSpeed: 3.8
   _carrierCutaway: {fileID: 21300000, guid: 919edd39aae344ec8d891312eb23acbf, type: 3}
+  _carrierFront: {fileID: 21300000, guid: 4a155a327283eedf2477bf35d3eb3125, type: 3}
   _cabinZoom: 4.2
   _turnSpeed: 115
   _shipTurnTime: 0.32
@@ -283,7 +284,7 @@ MonoBehaviour:
   _cameraSlack: 8
   _cameraDamping: 0.22
   _pickupRadius: 0.43
-  _parkingReach: 2.8
+  _parkingReach: 3.5
   _beamShader: {fileID: 4800000, guid: 8034c16e69324184a1a1d66bc646ddc4, type: 3}
   _skyShader: {fileID: 4800000, guid: c387ab579f204526812df54d40a960e5, type: 3}
   _ambient: {fileID: 8300000, guid: 2280311a20ac70c45861d21d0c741dad, type: 3}
