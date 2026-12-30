@@ -6,7 +6,6 @@ namespace Undergrid.Expedition
 {
     public sealed partial class FirstFlight
     {
-        [SerializeField, Tooltip("Фоновый спрайт из сцены")] private SpriteRenderer _starTile;
         [SerializeField, Tooltip("Шейдер бесшовного звёздного поля")] private Shader _skyShader;
         [SerializeField, Tooltip("Фоновая музыка рейса")] private AudioClip _ambient;
         private RunMenu _runMenu;

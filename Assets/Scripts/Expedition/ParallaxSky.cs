@@ -13,10 +13,9 @@ namespace Undergrid.Expedition
         private readonly Material _material;
         private Vector2 _phase;
 
-        internal ParallaxSky(Transform host, SpriteRenderer source, Shader shader)
+        internal ParallaxSky(Transform host, Shader shader)
         {
             if (!shader) return;
-            if (source) source.enabled = false;
             _view = new GameObject("Космический фон");
             _view.transform.SetParent(host, false);
             _fog = new FogMesh();
