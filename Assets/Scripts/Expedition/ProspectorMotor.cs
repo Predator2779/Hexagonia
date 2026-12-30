@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Hexagonia.Expedition
@@ -7,6 +8,8 @@ namespace Hexagonia.Expedition
     {
         private const float GripGap = 0.12f;
         private const float BootClearance = 0.034f;
+        private const float BootDepth = 0.5f;
+        private const float BootSpread = 0.5f;
         private const float WalkSpeed = 1.85f;
         private const float AlignmentSpeed = 105f;
         private const float NormalDamping = 6f;
@@ -28,6 +31,8 @@ namespace Hexagonia.Expedition
         private float _groundAngle;
         internal Vector2 Thrust { get; private set; }
         private readonly Collider2D[] _neighbors = new Collider2D[48];
+        private readonly Vector2[] _probes = new Vector2[3];
+        private readonly List<Vector2> _footing = new();
         private readonly Rigidbody2D _body;
         private readonly OreField _field;
         private readonly float _radius;
@@ -223,16 +228,34 @@ namespace Hexagonia.Expedition
             return _groundRock.Horizon(_contact, _normal, span);
         }
 
+        /// <summary>
+        /// Выбирает точки, от которых ищется порода. В полёте это центр старателя, на поверхности — три точки у сапог.
+        /// Коллайдер сообщает одну ближайшую точку, поэтому в узком проходе поиск от центра находил бы потолок вместо пола.
+        /// </summary>
+        private int PlaceProbes()
+        {
+            _probes[0] = _body.position;
+            if (!Walking) return 1;
+            Vector2 side = Vector2.Perpendicular(_normal) * (_radius * BootSpread);
+            _probes[0] -= _normal * (_radius * BootDepth);
+            _probes[1] = _probes[0] + side;
+            _probes[2] = _probes[0] - side;
+            return 3;
+        }
+
         private void FindSupport()
         {
             int count = Physics2D.OverlapCircle(_body.position, _radius + GripGap, _filter, _neighbors);
+            int probes = PlaceProbes();
             Vector2 nearest = Vector2.zero;
             float best = float.NegativeInfinity;
             Rigidbody2D support = null;
-            for (int i = 0; i < count; i++)
+            _footing.Clear();
+            for (int i = 0; i < count * probes; i++)
             {
-                Collider2D surface = _neighbors[i];
-                Vector2 point = surface.ClosestPoint(_body.position);
+                Collider2D surface = _neighbors[i / probes];
+                Vector2 point = surface.ClosestPoint(_probes[i % probes]);
+                _footing.Add(point);
                 Vector2 outwards = _body.position - point;
                 float distance = outwards.magnitude;
                 if (distance < 0.001f || !surface.attachedRigidbody) continue;
@@ -254,11 +277,10 @@ namespace Hexagonia.Expedition
 
             // Смешиваем нормали соседних граней на швах, чтобы камера не дёргалась на каждом гексе.
             Vector2 sum = Vector2.zero;
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < _footing.Count; i++)
             {
-                Collider2D surface = _neighbors[i];
-                if (surface.attachedRigidbody != support) continue;
-                Vector2 delta = _body.position - surface.ClosestPoint(_body.position);
+                if (_neighbors[i / probes].attachedRigidbody != support) continue;
+                Vector2 delta = _body.position - _footing[i];
                 if (Vector2.Dot(delta, nearest) <= 0) continue;
                 sum += delta.normalized * Mathf.Max(0.001f, _radius + GripGap - delta.magnitude);
             }
