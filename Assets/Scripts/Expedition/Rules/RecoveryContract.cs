@@ -25,8 +25,9 @@ namespace Undergrid.Expedition
         public int NextGearPrice(Gear gear)
         {
             int rank = Level(gear);
-            int start = gear == Gear.Tow ? UpgradePrice : GearPrice(gear);
-            return rank >= MaxGearLevel ? 0 : start + rank * (start / 4 + 8);
+            if (gear == Gear.Tow && rank == 0) return UpgradePrice;
+            int start = GearPrice(gear);
+            return rank >= MaxGearLevel ? 0 : start + rank * (start / 3);
         }
 
         /// <summary>Возвращает суммарный бонус установленного оборудования.</summary>
@@ -43,13 +44,18 @@ namespace Undergrid.Expedition
             "copper" or "iron" or "silver" or "gold" or "platinum" => Gear.Metallurgy,
             _ => Gear.Geology
         };
+
+        /// <summary>
+        /// Возвращает цену первого уровня. Полного трюма хватает на одно или два улучшения.
+        /// Бур и первый трос нужны сюжету, поэтому они дешевле остальных.
+        /// </summary>
         public static int GearPrice(Gear gear) => gear switch
         {
-            Gear.Magnet => 80, Gear.Drill => 115, Gear.Drive => 180, Gear.Warehouse => 150,
-            Gear.Cutter => 230, Gear.Air => 110, Gear.Battery => 100, Gear.Armor => 160,
-            Gear.Reach => 70, Gear.Speed => 85, Gear.Geology => 45, Gear.Metallurgy => 60,
-            Gear.Crystals => 70, Gear.Pack => 75, Gear.Hold => 105, Gear.Scanner => 90,
-            Gear.Fuel => 110, Gear.Jetpack => 105, Gear.Area => 125, _ => 0
+            Gear.Magnet => 200, Gear.Drill => 115, Gear.Drive => 450, Gear.Warehouse => 380,
+            Gear.Cutter => 575, Gear.Air => 280, Gear.Battery => 250, Gear.Armor => 400,
+            Gear.Reach => 180, Gear.Speed => 220, Gear.Geology => 110, Gear.Metallurgy => 150,
+            Gear.Crystals => 180, Gear.Pack => 190, Gear.Hold => 260, Gear.Scanner => 220,
+            Gear.Fuel => 280, Gear.Jetpack => 260, Gear.Area => 310, Gear.Tow => 260, _ => 0
         };
 
         /// <summary>Оплачивает следующий уровень и сразу применяет прирост вместимости грузового модуля.</summary>
