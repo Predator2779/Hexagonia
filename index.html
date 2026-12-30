@@ -33,14 +33,23 @@
 
     canvas.addEventListener('contextmenu', event => event.preventDefault());
 
+    // Ctrl сажает корабль, а Ctrl+W закрывает вкладку. Игра не может запретить это сочетание, поэтому страница переспрашивает.
+    let ctrlHeld = false;
+    window.addEventListener('keydown', event => { ctrlHeld = event.ctrlKey; }, true);
+    window.addEventListener('keyup', event => { ctrlHeld = event.ctrlKey; }, true);
+    window.addEventListener('blur', () => { ctrlHeld = false; });
+    window.addEventListener('beforeunload', event => {
+      if (ctrlHeld && loading.hidden) event.preventDefault();
+    });
+
     const loader = document.createElement('script');
-    loader.src = 'Build/1bbd8cc6959da2b78d40b8be2ef90302.loader.js';
+    loader.src = 'Build/ba67e93c50e25a6a4bdfffb41f356c9e.loader.js';
     loader.onerror = () => showError('Не удалось загрузить Hexagonia. Обновите страницу.');
     loader.onload = () => {
       createUnityInstance(canvas, {
-        dataUrl: 'Build/b203e70d1bd49c61d0371c6c02090fa5.data.unityweb',
-        frameworkUrl: 'Build/1758bd9ee0cbacb3a25e2d16d517c03c.framework.js.unityweb',
-        codeUrl: 'Build/07d1ff2126102bf48ce1a36d1d07d739.wasm.unityweb',
+        dataUrl: 'Build/b09ecb39836766011c35afeb876648ea.data.unityweb',
+        frameworkUrl: 'Build/c5a416d21e4c66d01c771b0c0d404e5d.framework.js.unityweb',
+        codeUrl: 'Build/065a561dbaa2cfce5b56d8e0cfed2b14.wasm.unityweb',
         streamingAssetsUrl: 'StreamingAssets',
         companyName: 'DefaultCompany',
         productName: 'Hexagonia',
