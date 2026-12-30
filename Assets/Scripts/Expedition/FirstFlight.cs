@@ -113,6 +113,7 @@ namespace Hexagonia.Expedition
         private bool _lampsOn = true;
         private bool _canDock;
         private bool _canLandMiner;
+        private bool _minerMisaligned;
         internal StationPort Port => _port;
         internal bool Docked => _parking.AtStation;
         internal Vector2 StationBeacon => _port.Dock;
@@ -286,8 +287,9 @@ namespace Hexagonia.Expedition
                 _canDock = false;
                 if (!Cargo.OnBoard) ReadMinerGrip();
             }
-            _canLandMiner = !Cargo.OnBoard && !Walking &&
-                Physics2D.OverlapCircle(_miner.position, 0.36f, _field.RockMask);
+            bool minerNearRock = !Cargo.OnBoard && !Walking && Physics2D.OverlapCircle(_miner.position, 0.36f, _field.RockMask);
+            _canLandMiner = minerNearRock && _motor.CanLand;
+            _minerMisaligned = minerNearRock && !_canLandMiner;
             _port.UpdateLight((_canDock || _parking.IsLanding) && _landingSurface.rigidbody == _port.Support, _parking.AtStation);
             _pose.Flip = _miner.transform.InverseTransformPoint(aim).x < 0;
             if (!Cargo.OnBoard) SelectMiningTool();
@@ -605,6 +607,7 @@ namespace Hexagonia.Expedition
                 if (_motor.Walking && Cargo.Charge <= 0 && !_emergencyUsed)
                     return "Пробел · Аварийное отталкивание";
                 if (_canLandMiner) return "Ctrl · Приземлиться     Shift · Ускориться";
+                if (_minerMisaligned) return "Q/E · Повернитесь ногами к породе";
                 if (_aimCell != null && _aimCell.Active)
                     return _aimCell.Owner.IsContractSample ? "К-17 · доставьте целиком" :
                         MissingMiningSkill(_aimCell) ?? ToolHint;

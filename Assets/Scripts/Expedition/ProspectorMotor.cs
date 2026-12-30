@@ -10,6 +10,10 @@ namespace Hexagonia.Expedition
         private const float BootClearance = 0.034f;
         private const float BootDepth = 0.5f;
         private const float BootSpread = 0.5f;
+        // Косинусы наибольшего угла между верхом старателя и породой, на которую он встаёт или переходит.
+        private const float LandingSlope = 0.42f;
+        private const float WalkingSlope = 0.2f;
+        private const float LargestLean = 45f;
         private const float WalkSpeed = 1.85f;
         private const float AlignmentSpeed = 105f;
         private const float NormalDamping = 6f;
@@ -50,6 +54,11 @@ namespace Hexagonia.Expedition
         internal bool Regripping => !Walking && Time.fixedTime < _regripUntil;
         internal bool Walking => _ground && _ground.gameObject.activeInHierarchy;
 
+        /// <summary>Под сапогами есть порода, на которую можно встать.</summary>
+        internal bool CanLand => !Walking && TryFindFooting(out _, out _, out _, out _);
+
+        private Vector2 BodyUp => Quaternion.Euler(0, 0, _body.rotation) * Vector2.up;
+
         internal ProspectorMotor(Rigidbody2D body, OreField field)
         {
             _body = body;
@@ -70,7 +79,6 @@ namespace Hexagonia.Expedition
             _coastAfterJump = 0;
             _gripped = false;
             _regripUntil = 0;
-            _body.rotation = 0;
         }
 
         internal void Move(Vector2 input, bool land, bool boost, float turn,
@@ -167,22 +175,30 @@ namespace Hexagonia.Expedition
                 : Steer(_body, input * speed, gravity, 8f);
         }
 
-        /// <summary>Подтягивает старателя к ближайшей породе, пока сапоги снова не коснутся её.</summary>
-        /// <returns><c>false</c>, если рядом нет породы.</returns>
+        /// <summary>Подтягивает старателя к породе под ногами, пока сапоги снова не коснутся её.</summary>
+        /// <returns><c>false</c>, если снизу нет породы.</returns>
         private bool PullToSurface()
         {
             int count = Physics2D.OverlapCircle(_body.position, _radius + RegripReach, _filter, _neighbors);
             float best = float.PositiveInfinity;
             Vector2 offset = Vector2.zero;
             Rigidbody2D support = null;
-            for (int i = 0; i < count; i++)
+            Vector2 up = BodyUp;
+            Vector2 boots = _body.position - up * (_radius * BootDepth);
+            for (int i = 0; i < count; i++) Consider(_neighbors[i], _neighbors[i].ClosestPoint(boots));
+            // Ближайшая точка коллайдера может лежать сбоку или сверху, даже если порода есть прямо под ногами.
+            var below = Physics2D.Raycast(_body.position, -up, _radius + RegripReach, _field.RockMask);
+            if (below) Consider(below.collider, below.point);
+
+            void Consider(Collider2D surface, Vector2 point)
             {
-                if (!_neighbors[i].attachedRigidbody) continue;
-                Vector2 toward = _neighbors[i].ClosestPoint(_body.position) - _body.position;
-                if (toward.sqrMagnitude >= best || toward.sqrMagnitude < 0.000001f) continue;
-                best = toward.sqrMagnitude;
+                Vector2 toward = point - _body.position;
+                float distance = toward.sqrMagnitude;
+                if (!surface.attachedRigidbody || distance >= best || distance < 0.000001f ||
+                    !LiesBelow(surface.attachedRigidbody, point, -toward.normalized, up)) return;
+                best = distance;
                 offset = toward;
-                support = _neighbors[i].attachedRigidbody;
+                support = surface.attachedRigidbody;
             }
             if (!support)
             {
@@ -224,51 +240,66 @@ namespace Hexagonia.Expedition
         private Vector2 SampleHorizon()
         {
             if (!_groundRock) return _normal;
-            float span = Mathf.Clamp(Mathf.Max(_groundRock.CellScale * 12, _groundRock.Radius * 0.33f), 1.2f, 6f);
-            return _groundRock.Horizon(_contact, _normal, span);
+            float lean = Vector2.SignedAngle(_normal, _groundRock.FootingUp(_contact, _normal));
+            // В тупике шириной в один гекс линия заворачивает на стенку, поэтому наклон относительно опоры ограничен.
+            return Quaternion.Euler(0, 0, Mathf.Clamp(lean, -LargestLean, LargestLean)) * _normal;
         }
 
         /// <summary>
-        /// Выбирает точки, от которых ищется порода. В полёте это центр старателя, на поверхности — три точки у сапог.
-        /// Коллайдер сообщает одну ближайшую точку, поэтому в узком проходе поиск от центра находил бы потолок вместо пола.
+        /// Проверяет, что порода лежит под ногами. Одной точки мало: у отвесной стены есть зубцы, повёрнутые вверх,
+        /// поэтому учитывается и линия между соседними гексами.
         /// </summary>
-        private int PlaceProbes()
+        private static bool LiesBelow(Rigidbody2D support, Vector2 point, Vector2 normal, Vector2 up)
         {
-            _probes[0] = _body.position;
-            if (!Walking) return 1;
-            Vector2 side = Vector2.Perpendicular(_normal) * (_radius * BootSpread);
-            _probes[0] -= _normal * (_radius * BootDepth);
-            _probes[1] = _probes[0] + side;
-            _probes[2] = _probes[0] - side;
-            return 3;
+            if (Vector2.Dot(up, normal) < LandingSlope) return false;
+            return !support.TryGetComponent(out Asteroid rock) || Vector2.Dot(up, rock.FootingUp(point, normal)) >= LandingSlope;
         }
 
-        private void FindSupport()
+        /// <summary>
+        /// Ищет породу от трёх точек у сапог. Коллайдер сообщает одну ближайшую точку, поэтому поиск от центра
+        /// старателя находил бы потолок вместо пола.
+        /// </summary>
+        /// <param name="support">Тело, на которое можно встать.</param>
+        /// <param name="nearest">Нормаль ближайшей опоры.</param>
+        /// <param name="contact">Точка ближайшей опоры.</param>
+        /// <param name="best">Запас до потери контакта, м.</param>
+        private bool TryFindFooting(out Rigidbody2D support, out Vector2 nearest, out Vector2 contact, out float best)
         {
             int count = Physics2D.OverlapCircle(_body.position, _radius + GripGap, _filter, _neighbors);
-            int probes = PlaceProbes();
-            Vector2 nearest = Vector2.zero;
-            float best = float.NegativeInfinity;
-            Rigidbody2D support = null;
+            Vector2 up = Walking ? _normal : BodyUp;
+            Vector2 side = Vector2.Perpendicular(up) * (_radius * BootSpread);
+            _probes[0] = _body.position - up * (_radius * BootDepth);
+            _probes[1] = _probes[0] + side;
+            _probes[2] = _probes[0] - side;
+            support = null;
+            nearest = contact = Vector2.zero;
+            best = float.NegativeInfinity;
             _footing.Clear();
-            for (int i = 0; i < count * probes; i++)
+            for (int i = 0; i < count * _probes.Length; i++)
             {
-                Collider2D surface = _neighbors[i / probes];
-                Vector2 point = surface.ClosestPoint(_probes[i % probes]);
+                Collider2D surface = _neighbors[i / _probes.Length];
+                Vector2 point = surface.ClosestPoint(_probes[i % _probes.Length]);
                 _footing.Add(point);
                 Vector2 outwards = _body.position - point;
                 float distance = outwards.magnitude;
                 if (distance < 0.001f || !surface.attachedRigidbody) continue;
                 Vector2 normal = outwards / distance;
-                // В узком проходе стенка над головой не должна перехватывать опору.
-                if (Walking && Vector2.Dot(_normal, normal) < -0.15f) continue;
                 float weight = Mathf.Max(0.001f, _radius + GripGap - distance);
                 if (weight <= best) continue;
+                // Порода сбоку и над головой не должна перехватывать опору.
+                if (Walking ? Vector2.Dot(up, normal) < WalkingSlope : !LiesBelow(surface.attachedRigidbody, point, normal, up)) continue;
                 best = weight;
                 support = surface.attachedRigidbody;
                 nearest = normal;
-                _contact = point;
+                contact = point;
             }
+            return support;
+        }
+
+        private void FindSupport()
+        {
+            if (TryFindFooting(out Rigidbody2D support, out Vector2 nearest, out Vector2 contact, out float best))
+                _contact = contact;
             bool landing = support && _ground != support;
             if (_ground != support) _groundRock = support ? support.GetComponent<Asteroid>() : null;
             _ground = support;
@@ -279,9 +310,9 @@ namespace Hexagonia.Expedition
             Vector2 sum = Vector2.zero;
             for (int i = 0; i < _footing.Count; i++)
             {
-                if (_neighbors[i / probes].attachedRigidbody != support) continue;
+                if (_neighbors[i / _probes.Length].attachedRigidbody != support) continue;
                 Vector2 delta = _body.position - _footing[i];
-                if (Vector2.Dot(delta, nearest) <= 0) continue;
+                if (Vector2.Dot(delta.normalized, nearest) < WalkingSlope) continue;
                 sum += delta.normalized * Mathf.Max(0.001f, _radius + GripGap - delta.magnitude);
             }
             _normal = sum.normalized;

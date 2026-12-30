@@ -70,6 +70,12 @@ namespace Hexagonia.Expedition
             return Body.GetRelativeVector(normal);
         }
 
+        /// <summary>Возвращает верх для старателя: перпендикуляр к линии между соседними гексами у точки опоры.</summary>
+        /// <param name="contact">Точка опоры в мире.</param>
+        /// <param name="outward">Результат, если рядом с точкой нет поверхности.</param>
+        internal Vector2 FootingUp(Vector2 contact, Vector2 outward) =>
+            Body.GetRelativeVector(SurfaceLine.Up(Layout, Slots, Body.GetPoint(contact), Body.GetVector(outward)));
+
         internal int CampaignSite { get; set; }
         internal CelestialKind Kind { get; set; }
         internal bool IsDebris { get; set; }
