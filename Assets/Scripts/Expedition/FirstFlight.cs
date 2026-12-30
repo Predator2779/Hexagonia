@@ -536,11 +536,11 @@ namespace Undergrid.Expedition
                 powered, emergency, _jumpPressed, _jumpHeld,
                 1f + Contract.Bonus(RecoveryContract.Gear.Jetpack, 0.16f, 0.075f));
             _jumpPressed = false;
-            if (powered && (_boost || !_motor.Walking && !_motor.IsHopping))
+            if (powered && (_boost || !_motor.Walking && !_motor.IsHopping && !_motor.Regripping))
                 Cargo.UseThruster((_boost ? 1.8f : _direction.magnitude) * Time.fixedDeltaTime * ChargePerSecond *
                     (1f - Contract.Bonus(RecoveryContract.Gear.Battery, 0.40f, 0.04f)));
             if (_motor.Walking && !walking) _effects.Play(FlightSounds.Cue.Lock);
-            if (walking != _motor.Walking)
+            if (walking != _motor.Walking && !_motor.Regripping)
                 _effects.Pulse(_miner.position, FlightEffects.ScanColor, 0.42f);
             _effects.Exhaust(_miner, _motor.Thrust, _motor.Walking ? 0 : turn, _boost);
         }

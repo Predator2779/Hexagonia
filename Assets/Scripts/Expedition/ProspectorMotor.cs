@@ -12,6 +12,11 @@ namespace Undergrid.Expedition
         private const float NormalDamping = 6f;
         private const float HopReturnAcceleration = 7.5f;
         private const float LongJumpAfter = 0.28f;
+        private const float RegripSeconds = 1.6f;
+        private const float RegripReach = 0.85f;
+        private const float RegripSpeed = 1.5f;
+        private bool _gripped;
+        private float _regripUntil;
         private Rigidbody2D _hopSupport;
         private Vector2 _hopNormal;
         private float _hopElapsed, _coastAfterJump;
@@ -34,6 +39,8 @@ namespace Undergrid.Expedition
 
         internal Rigidbody2D Ground => Walking ? _ground : null;
         internal bool IsHopping => _hopSupport;
+        /// <summary>Старатель потерял опору и сам возвращается к ближайшей породе.</summary>
+        internal bool Regripping => !Walking && Time.fixedTime < _regripUntil;
         internal bool Walking => _ground && _ground.gameObject.activeInHierarchy;
 
         internal ProspectorMotor(Rigidbody2D body, OreField field)
@@ -54,6 +61,8 @@ namespace Undergrid.Expedition
             _releaseTime = 0;
             _hopSupport = null;
             _coastAfterJump = 0;
+            _gripped = false;
+            _regripUntil = 0;
             _body.rotation = 0;
         }
 
@@ -70,6 +79,7 @@ namespace Undergrid.Expedition
                 Vector2 tangential = -Vector2.Perpendicular(_surfaceUp) * input.x * WalkSpeed;
                 _body.linearVelocity = _ground.GetPointVelocity(_body.position) + _surfaceUp * 1.65f + tangential;
                 _ground = null;
+                _gripped = false;
             }
             if (_hopSupport && !(boost && powered) && ContinueHop(holdJump, turn)) return;
             _hopSupport = null;
@@ -80,13 +90,24 @@ namespace Undergrid.Expedition
                     - Vector2.Perpendicular(_surfaceUp) * input.x * 0.7f).normalized;
                 _body.linearVelocity = _ground.GetPointVelocity(_body.position) + direction * speed;
                 _ground = null;
+                _gripped = false;
                 _releaseTime = Time.fixedTime + 0.3f;
             }
 
             Rigidbody2D previous = _ground;
-            if (!boost && Time.fixedTime >= _releaseTime && (land || Walking)) FindSupport();
+            if (boost) _regripUntil = 0;
+            if (!boost && Time.fixedTime >= _releaseTime && (land || Walking || Regripping)) FindSupport();
+            if (_gripped && !Walking)
+            {
+                // Опору не отпускали: породу под ногами выкопали или она откололась.
+                _gripped = false;
+                _regripUntil = Time.fixedTime + RegripSeconds;
+            }
+            if (Regripping && PullToSurface()) return;
             if (Walking)
             {
+                _gripped = true;
+                _regripUntil = 0;
                 if (_lastGround == _ground)
                     _surfaceUp = Quaternion.Euler(0, 0, Mathf.DeltaAngle(_groundAngle, _ground.rotation)) * _surfaceUp;
                 else if (previous != _ground)
@@ -129,6 +150,34 @@ namespace Undergrid.Expedition
             Thrust = boost
                 ? Accelerate(_body, input, _body.transform.up, gravity, 7.5f * jetPower)
                 : Steer(_body, input * speed, gravity, 8f);
+        }
+
+        /// <summary>Подтягивает старателя к ближайшей породе, пока сапоги снова не коснутся её.</summary>
+        /// <returns><c>false</c>, если рядом нет породы.</returns>
+        private bool PullToSurface()
+        {
+            int count = Physics2D.OverlapCircle(_body.position, _radius + RegripReach, _filter, _neighbors);
+            float best = float.PositiveInfinity;
+            Vector2 offset = Vector2.zero;
+            Rigidbody2D support = null;
+            for (int i = 0; i < count; i++)
+            {
+                if (!_neighbors[i].attachedRigidbody) continue;
+                Vector2 toward = _neighbors[i].ClosestPoint(_body.position) - _body.position;
+                if (toward.sqrMagnitude >= best || toward.sqrMagnitude < 0.000001f) continue;
+                best = toward.sqrMagnitude;
+                offset = toward;
+                support = _neighbors[i].attachedRigidbody;
+            }
+            if (!support)
+            {
+                _regripUntil = 0;
+                return false;
+            }
+            Vector2 desired = support.GetPointVelocity(_body.position) + offset.normalized * RegripSpeed;
+            _body.linearVelocity = Vector2.MoveTowards(_body.linearVelocity, desired, 12f * Time.fixedDeltaTime);
+            Thrust = Vector2.zero;
+            return true;
         }
 
         private bool ContinueHop(bool holdJump, float turn)
