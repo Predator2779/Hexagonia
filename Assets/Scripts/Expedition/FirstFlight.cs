@@ -59,6 +59,7 @@ namespace Hexagonia.Expedition
         private TowCable _cable;
         private ProspectorMotor _motor;
         private bool _land;
+        private bool _detach;
         private bool _boost;
         private bool _jumpPressed, _jumpHeld;
         private ShipParking _parking;
@@ -284,7 +285,7 @@ namespace Hexagonia.Expedition
             {
                 _canDock = false;
                 _turnInput = Axis(KeyCode.Q, KeyCode.E);
-                _land = LandHeld;
+                if (!Cargo.OnBoard) ReadMinerGrip();
             }
             _canLandMiner = !Cargo.OnBoard && !Walking &&
                 Physics2D.OverlapCircle(_miner.position, 0.36f, _field.RockMask);
@@ -521,8 +522,8 @@ namespace Hexagonia.Expedition
             bool powered = Cargo.Charge > 0;
             _motor.Move(walking ? _direction : flightInput, _land, _boost, turn, _minerSpeed, _surfaceTolerance,
                 powered, emergency, _jumpPressed, _jumpHeld,
-                1f + Contract.Bonus(RecoveryContract.Gear.Jetpack, 0.16f, 0.075f));
-            _jumpPressed = false;
+                1f + Contract.Bonus(RecoveryContract.Gear.Jetpack, 0.16f, 0.075f), _detach);
+            _jumpPressed = _detach = false;
             if (powered && (_boost || !_motor.Walking && !_motor.IsHopping && !_motor.Regripping))
                 Cargo.UseThruster((_boost ? 1.8f : _direction.magnitude) * Time.fixedDeltaTime * ChargePerSecond *
                     (1f - Contract.Bonus(RecoveryContract.Gear.Battery, 0.40f, 0.04f)));
@@ -607,7 +608,7 @@ namespace Hexagonia.Expedition
                 if (_aimCell != null && _aimCell.Active)
                     return _aimCell.Owner.IsContractSample ? "К-17 · доставьте целиком" :
                         MissingMiningSkill(_aimCell) ?? ToolHint;
-                return _motor.Walking ? "Пробел · Прыжок     Shift · Ранец" : null;
+                return _motor.Walking ? "Пробел · Прыжок     Ctrl · Отцепиться     Shift · Ранец" : null;
             }
         }
 
@@ -712,7 +713,7 @@ namespace Hexagonia.Expedition
         private void ResetIntent()
         {
             _direction = Vector2.zero;
-            _boost = _land = _seekSurface = _braking = _emergencyPulse = _jumpPressed = _jumpHeld = false;
+            _boost = _land = _detach = _seekSurface = _braking = _emergencyPulse = _jumpPressed = _jumpHeld = false;
             _throttle = Vector2.zero;
             _turnInput = 0;
         }

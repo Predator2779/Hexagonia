@@ -8,6 +8,7 @@ namespace Hexagonia.Expedition
         private const float BoostPower = 1.9f;
         private const float SurfaceNoticeRange = 9f;
         private const float DockProbePeriod = 0.1f;
+        private const float SeekSeconds = 1.2f;
 
         [SerializeField, Tooltip("Вид корабля спереди для анимации разворота")] private Sprite _carrierFront;
         private readonly List<Collider2D> _nearbyRock = new();
@@ -19,6 +20,7 @@ namespace Hexagonia.Expedition
         private float _shipEffort;
         private float _nextDockProbe;
         private bool _seekSurface;
+        private float _seekUntil;
         private bool _flightKeysShown;
 
         private Vector2 ShipForward => (Vector2)_ship.transform.right * (_shipSprite.flipX ? -1 : 1);
@@ -69,6 +71,19 @@ namespace Hexagonia.Expedition
         }
 
         private int ShipFacing => _shipSprite.flipX ? -1 : 1;
+
+        /// <summary>Одна клавиша отпускает поверхность или ищет её, пока старатель подлетает.</summary>
+        private void ReadMinerGrip()
+        {
+            if (LandPressed)
+            {
+                _seekSurface = !Walking;
+                _seekUntil = Time.time + SeekSeconds;
+                _detach |= Walking;
+            }
+            if (Walking || !LandHeld && Time.time >= _seekUntil) _seekSurface = false;
+            _land = _seekSurface;
+        }
 
         private void FlyShip()
         {

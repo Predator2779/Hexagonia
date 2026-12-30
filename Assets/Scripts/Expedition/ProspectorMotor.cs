@@ -12,6 +12,8 @@ namespace Hexagonia.Expedition
         private const float NormalDamping = 6f;
         private const float HopReturnAcceleration = 7.5f;
         private const float LongJumpAfter = 0.28f;
+        private const float DetachSpeed = 1.3f;
+        private const float DetachCoast = 1.6f;
         private const float RegripSeconds = 1.6f;
         private const float RegripReach = 0.85f;
         private const float RegripSpeed = 1.5f;
@@ -68,7 +70,7 @@ namespace Hexagonia.Expedition
 
         internal void Move(Vector2 input, bool land, bool boost, float turn,
             float speed, float surfaceTolerance, bool powered = true, bool emergency = false,
-            bool jump = false, bool holdJump = false, float jetPower = 1f)
+            bool jump = false, bool holdJump = false, float jetPower = 1f, bool detach = false)
         {
             if (Walking && jump && powered && !boost)
             {
@@ -84,6 +86,14 @@ namespace Hexagonia.Expedition
             if (_hopSupport && !(boost && powered) && ContinueHop(holdJump, turn)) return;
             _hopSupport = null;
 
+            if (Walking && detach)
+            {
+                _body.linearVelocity = _ground.GetPointVelocity(_body.position) + _surfaceUp * DetachSpeed;
+                _ground = null;
+                _gripped = false;
+                _coastAfterJump = DetachCoast;
+                _releaseTime = Time.fixedTime + 0.35f;
+            }
             if (Walking && (boost && powered || emergency))
             {
                 Vector2 direction = (_surfaceUp * Mathf.Max(0.6f, 1f + input.y * 0.45f)
