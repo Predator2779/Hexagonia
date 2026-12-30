@@ -62,7 +62,21 @@ namespace Undergrid.Expedition
             public float driftSpeed = DefaultDriftSpeed;
             public float spinSpeed = DefaultSpinSpeed;
 
-            internal static WorldOptions Defaults() => new() { generationVersion = 1, debrisPercent = 40 };
+            /// <summary>Настройки нового рейса. Значения полей класса нужны старым сохранениям, поэтому здесь они заданы отдельно.</summary>
+            internal static WorldOptions Defaults() => new()
+            {
+                generationVersion = 1,
+                averageDiameter = 6f,
+                sizeSpread = 75,
+                density = 10f,
+                clusterFrequency = 40,
+                clusterDensity = 300,
+                debrisPercent = 35,
+                oreFill = 20,
+                fastBodies = 12,
+                fastSpeed = 2.5f,
+                spinSpeed = 1f
+            };
             internal bool Streamed => generationVersion == 1;
 
             internal WorldOptions Normalized()
