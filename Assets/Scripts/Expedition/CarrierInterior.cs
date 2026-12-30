@@ -9,6 +9,7 @@ namespace Hexagonia.Expedition
         internal enum Hatch { Front, Rear }
         internal enum Spot { None, Helm, Hold, FrontHatch, RearHatch }
 
+        private static readonly Color AlarmLight = new(1f, 0.36f, 0.30f);
         private const float DeckLimit = 1.35f;
         private const float StepSpeed = 2.5f;
         private const float Seat = 0.67f;
@@ -154,6 +155,10 @@ namespace Hexagonia.Expedition
             IsOpen = false;
             SetShellAlpha(1f);
         }
+
+        /// <summary>Окрашивает палубу аварийным светом.</summary>
+        /// <param name="strength">Яркость сигнала от 0 до 1.</param>
+        internal void Glow(float strength) => _cutaway.color = Color.Lerp(Color.white, AlarmLight, strength);
 
         internal void Release() => _blend?.Kill();
 

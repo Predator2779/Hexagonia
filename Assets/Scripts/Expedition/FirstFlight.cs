@@ -240,6 +240,7 @@ namespace Hexagonia.Expedition
             if (_field.WaitingForSurface) return;
             UpdateAssignments();
             UpdateCampaignDiscovery();
+            WatchCourse();
             if (_port.IsOpen)
             {
                 if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.F)) _port.IsOpen = false;

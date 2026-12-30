@@ -11,7 +11,7 @@ namespace Hexagonia.Expedition
         private FirstFlight _flight;
         private HudCanvas _canvas;
         private HudLayer _panels, _overlay;
-        private HudStyle _body, _large, _center, _small, _right, _objective;
+        private HudStyle _body, _large, _alarm, _center, _small, _right, _objective;
         // Поля над и под текстом задания, под которые подобрана высота его плашки.
         private const float TextPadding = 7;
         private const float ObjectivesPeriod = 0.2f;
@@ -25,11 +25,14 @@ namespace Hexagonia.Expedition
             _carrierRange = new(" м", period: RangePeriod), _targetRange = new(" м", period: RangePeriod);
         private readonly MeasuredLabel _action = new(), _notice = new(), _pickup = new(), _hover = new();
         private readonly MeasuredLabel _stationName = new(), _carrierName = new(), _targetName = new();
-        private Rect _lastBeacon;
+        private readonly NumberLabel _impactTime = new(" с"), _impactRange = new(" м", period: RangePeriod);
+        private readonly MeasuredLabel _impactName = new();
+        private readonly List<Rect> _beacons = new();
         private static readonly Color Ink = new(0.026f, 0.04f, 0.071f, 0.91f);
         private static readonly Color Mint = new(0.48f, 0.95f, 0.82f);
         private static readonly Color Ice = new(0.49f, 0.79f, 1f);
         private static readonly Color Amber = new(1f, 0.74f, 0.47f);
+        private static readonly Color Red = new(1f, 0.43f, 0.38f);
         private static readonly Color Dim = new(0.69f, 0.76f, 0.85f);
         private static readonly Color Track = new(0.19f, 0.26f, 0.34f, 0.95f);
 
@@ -41,6 +44,7 @@ namespace Hexagonia.Expedition
             _overlay = _canvas.AddLayer("Метки и подсказки");
             _body = new HudStyle(InterfaceFont.Regular, 14, TextAnchor.MiddleLeft);
             _large = new HudStyle(InterfaceFont.Bold, 24, TextAnchor.MiddleLeft);
+            _alarm = new HudStyle(InterfaceFont.Bold, 19, TextAnchor.MiddleCenter);
             _center = new HudStyle(InterfaceFont.Regular, 14, TextAnchor.MiddleCenter);
             _small = new HudStyle(InterfaceFont.Regular, 12, TextAnchor.MiddleLeft);
             _right = new HudStyle(InterfaceFont.Regular, 12, TextAnchor.MiddleRight);
@@ -68,7 +72,7 @@ namespace Hexagonia.Expedition
             _panels.End();
 
             _overlay.Begin();
-            _lastBeacon = default;
+            _beacons.Clear();
             var bounds = Rect.MinMaxRect(78, 123, width - 78, height - 79);
             EdgeBeacon(_flight.StationBeacon, "Станция", _stationRange, _stationName, Mint, bounds, width, height);
             if (_flight.CarrierBeacon is Vector2 carrier) EdgeBeacon(carrier, "Корабль", _carrierRange, _carrierName, Ice, bounds, width, height);
@@ -79,6 +83,12 @@ namespace Hexagonia.Expedition
                 EdgeBeacon(target.point, target.title, _targetRange, _targetName, Ice, bounds, width, height);
             else if (_flight.CrystalBeacon is Vector2 crystal)
                 EdgeBeacon(crystal, "Кристаллоид", _targetRange, _targetName, Ice, bounds, width, height);
+            if (_flight.ImpactAlarm)
+            {
+                Color tint = _flight.ImpactDangerous ? Red : Amber;
+                EdgeBeacon(_flight.ImpactPoint, "Угроза", _impactRange, _impactName, tint, bounds, width, height);
+                DrawAlarm(tint, width);
+            }
             DrawInteractionLabels(width, height, scale);
             DrawPrompt(width, height);
             DrawPointer(cargo, width, height, scale);
@@ -137,6 +147,19 @@ namespace Hexagonia.Expedition
                 count++;
             }
             _objectives.RemoveRange(count, _objectives.Count - count);
+        }
+
+        private void DrawAlarm(Color tint, float width)
+        {
+            bool dangerous = _flight.ImpactDangerous;
+            string advice = !_flight.InsideCarrier ? "Пробел · Тормоз" :
+                dangerous ? "Сядьте за штурвал и тормозите" : "Удар слабый, корпус выдержит";
+            var panel = new Rect((width - 296) * 0.5f, 18, 296, 54);
+            _overlay.Fill(panel, Ink);
+            _overlay.Fill(new Rect(panel.x, panel.y, panel.width, 2), tint);
+            _overlay.Text(new Rect(panel.x + 8, panel.y + 4, panel.width - 16, 27),
+                _impactTime.Text(Mathf.CeilToInt(_flight.ImpactSeconds), dangerous ? "Столкновение через" : "Касание через"), tint, _alarm);
+            _overlay.Text(new Rect(panel.x + 8, panel.y + 29, panel.width - 16, 21), advice, Color.white, _center);
         }
 
         private void DrawPrompt(float width, float height)
@@ -248,9 +271,15 @@ namespace Hexagonia.Expedition
             string label = range.Text(distance, name);
             float size = Mathf.Max(118, measured.Width(_canvas, label, _small) + 34);
             var marker = new Rect(Mathf.Clamp(point.x - size * 0.5f, 19, width - 19 - size), point.y - 12, size, 25);
-            if (_lastBeacon.Overlaps(marker))
-                marker.y += marker.y + 31 < bounds.yMax ? 28 : -28;
-            _lastBeacon = marker;
+            // Сдвигаем метку от угла к середине экрана, пока она не встанет на свободное место.
+            float shift = marker.y < height * 0.5f ? 28 : -28;
+            for (int i = 0; i < _beacons.Count; i++)
+            {
+                if (!_beacons[i].Overlaps(marker)) continue;
+                marker.y = _beacons[i].y + shift;
+                i = -1;
+            }
+            _beacons.Add(marker);
             _overlay.Fill(marker, Ink);
             _overlay.Text(new Rect(marker.x + 4, marker.center.y - 11, 16, 22), "›", tint, _center, Mathf.Atan2(ray.y, ray.x) * Mathf.Rad2Deg);
             _overlay.Text(new Rect(marker.x + 24, marker.y, size - 26, 24), label, tint, _small);

@@ -13,6 +13,7 @@ namespace Hexagonia.Expedition
         [SerializeField, Min(1), Tooltip("Масса препятствия, при которой урон вдвое меньше полного, т. Более лёгкие обломки бьют слабее")]
         private float _halfImpactMass = 60f;
         private const float ImpactGraceSeconds = 0.75f;
+        private const float MinHullDamage = 0.5f;
         private float _nextHullImpact;
         private bool _shipLost;
         internal float Hull { get; private set; } = 100;
@@ -23,9 +24,8 @@ namespace Hexagonia.Expedition
             float weight = HullImpact.Weight(impact.ObstacleMass, _halfImpactMass);
             if (Cargo.OnBoard) _effects.ShipImpact(impact, weight, impact.Speed / _boostSpeed);
             if (Time.fixedTime < _nextHullImpact) return;
-            float armor = 1f - Contract.Bonus(RecoveryContract.Gear.Armor, 0.30f, 0.035f);
-            float damage = HullImpact.Damage(impact.Speed, _safeImpactSpeed, _impactDamage, _maxImpactDamage, weight) * armor;
-            if (damage < 0.5f) return;
+            float damage = HullDamage(impact.Speed, weight);
+            if (damage < MinHullDamage) return;
             _nextHullImpact = Time.fixedTime + ImpactGraceSeconds;
             _spin.Stop();
             Hull = Mathf.Max(0, Hull - damage);
@@ -33,6 +33,10 @@ namespace Hexagonia.Expedition
             if (!_shipLost && damage >= 2f)
                 Notify($"Удар по корпусу · −{damage:0}%");
         }
+
+        private float HullDamage(float speed, float weight) =>
+            HullImpact.Damage(speed, _safeImpactSpeed, _impactDamage, _maxImpactDamage, weight) *
+            (1f - Contract.Bonus(RecoveryContract.Gear.Armor, 0.30f, 0.035f));
 
         private void RecoverShip()
         {

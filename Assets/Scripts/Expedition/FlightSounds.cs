@@ -8,10 +8,10 @@ namespace Hexagonia.Expedition
         internal enum Cue
         {
             Pickup, Scan, Lock, StoneStrike, MetalStrike, CrystalStrike, StoneBreak, MetalBreak, CrystalBreak,
-            Drill, Laser, Rumble, Impact
+            Drill, Laser, Rumble, Impact, Alarm
         }
 
-        private const int CueCount = (int)Cue.Impact + 1;
+        private const int CueCount = (int)Cue.Alarm + 1;
         private const int VoiceCount = 10;
         private const float PitchVariation = 0.06f;
         private static readonly float[] MetalRing = { 640, 1130, 1790, 2610 };
@@ -34,6 +34,7 @@ namespace Hexagonia.Expedition
             Add(Cue.Pickup, SoundSynth.Sweep("Приёмка", 0.16f, 480, 880, 0.06f));
             Add(Cue.Scan, SoundSynth.Sweep("Скан", 0.24f, 300, 765, 0.03f));
             Add(Cue.Lock, SoundSynth.Sweep("Фиксация", 0.135f, 128, 62, 0.42f));
+            Add(Cue.Alarm, SoundSynth.Sweep("Тревога", 0.26f, 880, 660, 0.02f));
             Add(Cue.Drill, SoundSynth.Sweep("Бур 1", 0.17f, 112, 104, 0.34f), SoundSynth.Sweep("Бур 2", 0.17f, 118, 99, 0.40f));
             Add(Cue.Laser, SoundSynth.Sweep("Лазер 1", 0.16f, 255, 330, 0.16f), SoundSynth.Sweep("Лазер 2", 0.16f, 262, 318, 0.22f));
 
@@ -73,7 +74,7 @@ namespace Hexagonia.Expedition
             _nextVoice = (_nextVoice + 1) % _voices.Length;
             if (!voice) return;
             AudioClip[] variants = _clips[(int)cue];
-            bool interfaceCue = cue is Cue.Pickup or Cue.Scan or Cue.Lock;
+            bool interfaceCue = cue is Cue.Pickup or Cue.Scan or Cue.Lock or Cue.Alarm;
             voice.Stop();
             voice.clip = variants[Random.Range(0, variants.Length)];
             voice.pitch = interfaceCue ? pitch : pitch * Random.Range(1f - PitchVariation, 1f + PitchVariation);
@@ -83,7 +84,7 @@ namespace Hexagonia.Expedition
 
         private static float LevelOf(Cue cue) => cue switch
         {
-            Cue.Pickup or Cue.Scan or Cue.Lock => 0.70f,
+            Cue.Pickup or Cue.Scan or Cue.Lock or Cue.Alarm => 0.70f,
             Cue.Drill => 0.42f,
             Cue.Laser => 0.30f,
             Cue.StoneStrike or Cue.MetalStrike or Cue.CrystalStrike => 0.52f,
