@@ -15,6 +15,7 @@ namespace Undergrid.Expedition
         private static readonly int HasExcavation = Shader.PropertyToID("_HasExcavation");
         private static readonly int Tool = Shader.PropertyToID("_Tool");
         private static readonly int Scan = Shader.PropertyToID("_Scan");
+        /// <summary>Степень вскрытия породы, один байт на точку: шейдер читает только красный канал.</summary>
         private Texture2D _mask;
         private bool _maskDirty;
         private Vector2 _scanCenter;
@@ -104,21 +105,21 @@ namespace Undergrid.Expedition
             if (Material || !source._mask) return;
             CreateMaterial(body);
             CreateMask();
-            _mask.GetRawTextureData<Color32>().CopyFrom(source._mask.GetRawTextureData<Color32>());
+            _mask.GetRawTextureData<byte>().CopyFrom(source._mask.GetRawTextureData<byte>());
             _maskDirty = true;
         }
 
         private void AllocateMask()
         {
             CreateMask();
-            var pixels = _mask.GetRawTextureData<Color32>();
-            for (int i = 0; i < pixels.Length; i++) pixels[i] = default;
+            var pixels = _mask.GetRawTextureData<byte>();
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = 0;
         }
 
         private void CreateMask()
         {
             MakeLocal();
-            _mask = new Texture2D(_resolution, _resolution, TextureFormat.RGBA32, false, true)
+            _mask = new Texture2D(_resolution, _resolution, TextureFormat.R8, false, true)
             {
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp
@@ -139,16 +140,16 @@ namespace Undergrid.Expedition
             int yMin = Mathf.Max(0, Mathf.FloorToInt(pixel.y - DigRadius * pixelsPerUnit));
             int yMax = Mathf.Min(_resolution - 1, Mathf.CeilToInt(pixel.y + DigRadius * pixelsPerUnit));
 
+            var pixels = _mask.GetRawTextureData<byte>();
             for (int y = yMin; y <= yMax; y++)
             for (int x = xMin; x <= xMax; x++)
             {
                 float distance = Vector2.Distance(new Vector2(x, y), pixel) / pixelsPerUnit;
                 float edge = Mathf.InverseLerp(DigRadius - DigFeather, DigRadius, distance);
-                float reveal = 1 - Mathf.SmoothStep(0, 1, edge);
-                if (reveal > _mask.GetPixel(x, y).r)
-                    _mask.SetPixel(x, y, new Color(reveal, 0, 0));
+                byte reveal = (byte)Mathf.RoundToInt((1 - Mathf.SmoothStep(0, 1, edge)) * byte.MaxValue);
+                int index = y * _resolution + x;
+                if (reveal > pixels[index]) pixels[index] = reveal;
             }
-
         }
 
         internal void ApplyExcavation()

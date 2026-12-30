@@ -58,6 +58,7 @@ namespace Undergrid.Tests
                 float cellMass = Component(body).GetComponent<Rigidbody2D>().mass / total;
 
                 // Одиночная выработка вдали от разреза попадает на карту обеих частей, но в данные только своей.
+                Vector2 pit = Center(body, (10, 5)), intact = Center(body, (40, 5));
                 Assert.IsTrue((bool)extract.Invoke(field, new[] { Cell(body, (10, 5)), cargo }));
                 // Задняя стенка широкой выемки держится на нижнем крае, который уйдёт с обломком,
                 // и заходит в следующий ряд участков.
@@ -82,6 +83,13 @@ namespace Undergrid.Tests
                 Assert.That(Count(piece, "Excavated"), Is.InRange(Width + 1, dug - 1));
                 Assert.AreEqual(cellMass * Count(body, "Cells"), Component(body).GetComponent<Rigidbody2D>().mass, 0.01f);
                 Assert.AreEqual(cellMass * Count(piece, "Cells"), Component(piece).GetComponent<Rigidbody2D>().mass, 0.01f);
+
+                // По этой карте игра решает, назвать ли породу под курсором.
+                foreach (object part in new[] { body, piece })
+                {
+                    Assert.IsTrue((bool)Call(Get(part, "Survey"), "IsVisible", pit));
+                    Assert.IsFalse((bool)Call(Get(part, "Survey"), "IsVisible", intact));
+                }
 
                 // Коллайдер исходного тела не ждёт очереди: в области обломка его уже нет.
                 Vector2 inside = Center(piece, (Width / 2, 5));
