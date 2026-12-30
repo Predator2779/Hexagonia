@@ -5,10 +5,15 @@ namespace Undergrid.Expedition
 {
     /// <summary>Показывает параметры скафандра и корабля, задания и навигационные метки у краёв экрана.</summary>
     [RequireComponent(typeof(FirstFlight))]
+    [DefaultExecutionOrder(100)]
     public sealed class FlightHud : MonoBehaviour
     {
         private FirstFlight _flight;
-        private GUIStyle _body, _large, _center, _small, _right, _objective;
+        private HudCanvas _canvas;
+        private HudLayer _panels, _overlay;
+        private HudStyle _body, _large, _center, _small, _right, _objective;
+        // Поля над и под текстом задания, под которые подобрана высота его плашки.
+        private const float TextPadding = 7;
         private const float ObjectivesPeriod = 0.2f;
         private const float RangePeriod = 0.2f;
         private readonly List<(string text, float height)> _objectives = new();
@@ -19,8 +24,9 @@ namespace Undergrid.Expedition
         private readonly NumberLabel _stationRange = new(" м", period: RangePeriod),
             _carrierRange = new(" м", period: RangePeriod), _targetRange = new(" м", period: RangePeriod);
         private readonly MeasuredLabel _action = new(), _notice = new(), _pickup = new(), _hover = new();
+        private readonly MeasuredLabel _stationName = new(), _carrierName = new(), _targetName = new();
         private Rect _lastBeacon;
-        private static readonly Color Ink = new(0.026f, 0.045f, 0.071f, 0.91f);
+        private static readonly Color Ink = new(0.026f, 0.04f, 0.071f, 0.91f);
         private static readonly Color Mint = new(0.48f, 0.95f, 0.82f);
         private static readonly Color Ice = new(0.49f, 0.79f, 1f);
         private static readonly Color Amber = new(1f, 0.74f, 0.47f);
@@ -30,66 +36,71 @@ namespace Undergrid.Expedition
         private void Awake()
         {
             _flight = GetComponent<FirstFlight>();
-            // HUD рисует по готовым координатам, поэтому отдельный проход раскладки GUILayout ему не нужен.
-            useGUILayout = false;
+            _canvas = new HudCanvas(transform) { Visible = false };
+            _panels = _canvas.AddLayer("Панели");
+            _overlay = _canvas.AddLayer("Метки и подсказки");
+            _body = new HudStyle(InterfaceFont.Regular, 14, TextAnchor.MiddleLeft);
+            _large = new HudStyle(InterfaceFont.Bold, 24, TextAnchor.MiddleLeft);
+            _center = new HudStyle(InterfaceFont.Regular, 14, TextAnchor.MiddleCenter);
+            _small = new HudStyle(InterfaceFont.Regular, 12, TextAnchor.MiddleLeft);
+            _right = new HudStyle(InterfaceFont.Regular, 12, TextAnchor.MiddleRight);
+            _objective = new HudStyle(InterfaceFont.Regular, 12, TextAnchor.MiddleLeft, true);
         }
 
-        private void OnGUI()
-        {
-            if (_flight.MenuOpen || _flight.Port.IsOpen || Event.current.type != EventType.Repaint) return;
-            _body ??= new GUIStyle(GUI.skin.label) { font = InterfaceFont.Regular, fontSize = 14, alignment = TextAnchor.MiddleLeft };
-            _large ??= new GUIStyle(_body) { font = InterfaceFont.Bold, fontSize = 24 };
-            _center ??= new GUIStyle(_body) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
-            _small ??= new GUIStyle(_body) { fontSize = 12 };
-            _right ??= new GUIStyle(_small) { alignment = TextAnchor.MiddleRight };
-            _objective ??= new GUIStyle(_small) { wordWrap = true };
+        private void OnDisable() => _canvas.Visible = false;
 
-            Matrix4x4 matrix = GUI.matrix;
-            Color color = GUI.color;
-            float scale = Mathf.Min(Screen.width / 1024f, Screen.height / 576f);
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
+        // Метки привязаны к миру, поэтому HUD обновляется после того, как FirstFlight сдвинул камеру.
+        private void LateUpdate()
+        {
+            bool visible = !_flight.MenuOpen && !_flight.Port.IsOpen;
+            _canvas.Visible = visible;
+            if (!visible) return;
+
+            float scale = HudCanvas.Scale;
             float width = Screen.width / scale;
             float height = Screen.height / scale;
             Sortie cargo = _flight.Cargo;
 
+            _panels.Begin();
             DrawWallet(cargo);
             DrawTelemetry(cargo, width);
             DrawJobs();
+            _panels.End();
+
+            _overlay.Begin();
             _lastBeacon = default;
             var bounds = Rect.MinMaxRect(78, 123, width - 78, height - 79);
-            EdgeBeacon(_flight.StationBeacon, "Станция", _stationRange, Mint, bounds, width, height);
-            if (_flight.CarrierBeacon is Vector2 carrier) EdgeBeacon(carrier, "Корабль", _carrierRange, Ice, bounds, width, height);
-            if (_flight.RecoveryBeacon is Vector2 recovery) EdgeBeacon(recovery, "Приёмка", _targetRange, Amber, bounds, width, height);
+            EdgeBeacon(_flight.StationBeacon, "Станция", _stationRange, _stationName, Mint, bounds, width, height);
+            if (_flight.CarrierBeacon is Vector2 carrier) EdgeBeacon(carrier, "Корабль", _carrierRange, _carrierName, Ice, bounds, width, height);
+            if (_flight.RecoveryBeacon is Vector2 recovery) EdgeBeacon(recovery, "Приёмка", _targetRange, _targetName, Amber, bounds, width, height);
             else if (_flight.Contract.Reinforced && _flight.SampleBeacon is Vector2 sample)
-                EdgeBeacon(sample, "К-17", _targetRange, Amber, bounds, width, height);
+                EdgeBeacon(sample, "К-17", _targetRange, _targetName, Amber, bounds, width, height);
             else if (_flight.CampaignBeacon is { } target)
-                EdgeBeacon(target.point, target.title, _targetRange, Ice, bounds, width, height);
+                EdgeBeacon(target.point, target.title, _targetRange, _targetName, Ice, bounds, width, height);
             else if (_flight.CrystalBeacon is Vector2 crystal)
-                EdgeBeacon(crystal, "Кристаллоид", _targetRange, Ice, bounds, width, height);
+                EdgeBeacon(crystal, "Кристаллоид", _targetRange, _targetName, Ice, bounds, width, height);
             DrawInteractionLabels(width, height, scale);
             DrawPrompt(width, height);
             DrawPointer(cargo, width, height, scale);
-
-            GUI.matrix = matrix;
-            GUI.color = color;
+            _overlay.End();
         }
 
         private void DrawWallet(Sortie cargo)
         {
-            Fill(new Rect(18, 18, 179, 54), Ink);
-            Text(new Rect(31, 21, 147, 15), "КРЕДИТЫ", Dim, _small);
-            Text(new Rect(31, 34, 148, 32), _credits.Text(cargo.Credits), Mint, _large);
+            _panels.Fill(new Rect(18, 18, 179, 54), Ink);
+            _panels.Text(new Rect(31, 21, 147, 15), "КРЕДИТЫ", Dim, _small);
+            _panels.Text(new Rect(31, 34, 148, 32), _credits.Text(cargo.Credits), Mint, _large);
             if (cargo.OnBoard && !_flight.InsideCarrier) return;
             int load = Mathf.RoundToInt(cargo.PackCount * 100f / cargo.PackSize);
-            Fill(new Rect(18, 73, 179, 27), Ink);
-            Text(new Rect(31, 75, 123, 21), "Загруженность", Dim, _small);
-            Text(new Rect(118, 75, 65, 21), _load.Text(load), load >= 100 ? Amber : Color.white, _right);
+            _panels.Fill(new Rect(18, 73, 179, 27), Ink);
+            _panels.Text(new Rect(31, 75, 123, 21), "Загруженность", Dim, _small);
+            _panels.Text(new Rect(118, 75, 65, 21), _load.Text(load), load >= 100 ? Amber : Color.white, _right);
         }
 
         private void DrawTelemetry(Sortie cargo, float width)
         {
             float x = width - 224;
-            Fill(new Rect(x, 18, 206, cargo.OnBoard ? 103 : 76), Ink);
+            _panels.Fill(new Rect(x, 18, 206, cargo.OnBoard ? 103 : 76), Ink);
             Bar(x + 13, 25, "Кислород", _flight.HasAir ? 100 : _flight.Oxygen, _air, Ice, _flight.HasAir);
             Bar(x + 13, 52, cargo.OnBoard ? "Топливо" : "Энергия", cargo.OnBoard ? _flight.Fuel : cargo.Charge, _power, Mint);
             if (cargo.OnBoard) Bar(x + 13, 79, "Корпус", _flight.Hull, _hull, Ice);
@@ -98,17 +109,17 @@ namespace Undergrid.Expedition
         private void DrawJobs()
         {
             float y = 110;
-            Fill(new Rect(18, y, 246, 26), Ink);
-            Fill(new Rect(18, y, 2, 26), Mint);
-            Text(new Rect(31, y + 1, 180, 22), "ЗАДАНИЯ", Color.white, _small);
-            Text(new Rect(207, y + 1, 44, 22), "J", Mint, _right);
+            _panels.Fill(new Rect(18, y, 246, 26), Ink);
+            _panels.Fill(new Rect(18, y, 2, 26), Mint);
+            _panels.Text(new Rect(31, y + 1, 180, 22), "ЗАДАНИЯ", Color.white, _small);
+            _panels.Text(new Rect(207, y + 1, 44, 22), "J", Mint, _right);
             y += 27;
             RefreshObjectives();
             foreach (var (job, rowHeight) in _objectives)
             {
-                Fill(new Rect(18, y, 246, rowHeight), Ink);
-                Fill(new Rect(31, y + 10, 4, 4), Mint);
-                Text(new Rect(42, y, 208, rowHeight), job, Dim, _objective);
+                _panels.Fill(new Rect(18, y, 246, rowHeight), Ink);
+                _panels.Fill(new Rect(31, y + 10, 4, 4), Mint);
+                _panels.Text(new Rect(42, y, 208, rowHeight), job, Dim, _objective);
                 y += rowHeight + 1;
             }
         }
@@ -117,9 +128,15 @@ namespace Undergrid.Expedition
         {
             if (Time.unscaledTime < _nextObjectives) return;
             _nextObjectives = Time.unscaledTime + ObjectivesPeriod;
-            _objectives.Clear();
+            int count = 0;
             foreach (string job in _flight.HudObjectives())
-                _objectives.Add((job, Mathf.Max(23, Mathf.CeilToInt(_objective.CalcHeight(new GUIContent(job), 208)) + 4)));
+            {
+                if (count == _objectives.Count) _objectives.Add(default);
+                if (_objectives[count].text != job)
+                    _objectives[count] = (job, Mathf.Max(23, Mathf.CeilToInt(_canvas.Height(job, _objective, 208) + TextPadding) + 4));
+                count++;
+            }
+            _objectives.RemoveRange(count, _objectives.Count - count);
         }
 
         private void DrawPrompt(float width, float height)
@@ -132,24 +149,24 @@ namespace Undergrid.Expedition
 
         private void Prompt(string label, MeasuredLabel measured, float width, float y, Color tint, bool right)
         {
-            float size = Mathf.Clamp(measured.Width(label, _small) + 25f, 86, width - 40);
+            float size = Mathf.Clamp(measured.Width(_canvas, label, _small) + 25f, 86, width - 40);
             float x = right ? width - size - 18 : (width - size) * 0.5f;
-            Fill(new Rect(x, y, size, 24), Ink);
-            Fill(new Rect(x, y, 2, 24), tint);
-            Text(new Rect(x + 10, y, size - 19, 23), label, tint, _small);
+            _overlay.Fill(new Rect(x, y, size, 24), Ink);
+            _overlay.Fill(new Rect(x, y, 2, 24), tint);
+            _overlay.Text(new Rect(x + 10, y, size - 19, 23), label, tint, _small);
         }
 
         private void DrawPointer(Sortie cargo, float width, float height, float scale)
         {
             Vector2 pointer = new(Input.mousePosition.x / scale, height - Input.mousePosition.y / scale);
-            if (!cargo.OnBoard && !_flight.InsideStation && !_flight.Climbing) Reticle(pointer);
+            if (!cargo.OnBoard && !_flight.InsideStation && !_flight.Climbing) Reticle(pointer, scale);
             if (_flight.HoverLabel == null) return;
-            float size = Mathf.Clamp(_hover.Width(_flight.HoverLabel, _body) + 25, 82, 260);
+            float size = Mathf.Clamp(_hover.Width(_canvas, _flight.HoverLabel, _body) + 25, 82, 260);
             float x = pointer.x + size + 23 <= width ? pointer.x + 16 : pointer.x - size - 16;
             x = Mathf.Clamp(x, 8, width - size - 8);
             float y = Mathf.Clamp(pointer.y + 14, 8, height - 32);
-            Fill(new Rect(x, y, size, 25), Ink);
-            Text(new Rect(x + 9, y + 1, size - 15, 23), _flight.HoverLabel, Color.white, _body);
+            _overlay.Fill(new Rect(x, y, size, 25), Ink);
+            _overlay.Text(new Rect(x + 9, y + 1, size - 15, 23), _flight.HoverLabel, Color.white, _body);
         }
 
         private void DrawInteractionLabels(float width, float height, float scale)
@@ -191,7 +208,7 @@ namespace Undergrid.Expedition
                 if (!_markers.TryGetValue((label, active), out var marked))
                 {
                     marked.text = active ? (label == "Лестница к выходу" ? "W/S · " : "F · ") + label : label;
-                    marked.width = _center.CalcSize(new GUIContent(marked.text)).x;
+                    marked.width = _canvas.Width(marked.text, _center);
                     _markers.Add((label, active), marked);
                 }
                 float labelWidth = Mathf.Clamp(marked.width + 17, 90, width - 24);
@@ -199,23 +216,23 @@ namespace Undergrid.Expedition
                 float minY = x < 250 ? 190 : 106;
                 float y = Mathf.Clamp(point.y - 36, minY, height - 90);
                 Color markerColor = active ? Mint : Ice;
-                Fill(new Rect(x, y, labelWidth, 24), Ink);
-                Fill(new Rect(x, y, 2, 24), markerColor);
-                Fill(new Rect(point.x - 2, point.y - 2, 4, 4), markerColor);
-                Text(new Rect(x + 5, y, labelWidth - 9, 24), marked.text, active ? Color.white : Dim, _center);
+                _overlay.Fill(new Rect(x, y, labelWidth, 24), Ink);
+                _overlay.Fill(new Rect(x, y, 2, 24), markerColor);
+                _overlay.Fill(new Rect(point.x - 2, point.y - 2, 4, 4), markerColor);
+                _overlay.Text(new Rect(x + 5, y, labelWidth - 9, 24), marked.text, active ? Color.white : Dim, _center);
             }
         }
 
         private void Bar(float x, float y, string name, float percentage, NumberLabel value, Color tint, bool infinite = false)
         {
             if (percentage <= 25) tint = Amber;
-            Text(new Rect(x, y, 120, 18), name, Dim, _small);
-            Text(new Rect(x + 127, y, 53, 18), infinite ? "∞" : value.Text(Mathf.RoundToInt(percentage)), tint, _right);
-            Fill(new Rect(x, y + 19, 180, 3), Track);
-            Fill(new Rect(x, y + 19, 180 * Mathf.Clamp01(percentage / 100), 3), tint);
+            _panels.Text(new Rect(x, y, 120, 18), name, Dim, _small);
+            _panels.Text(new Rect(x + 127, y, 53, 18), infinite ? "∞" : value.Text(Mathf.RoundToInt(percentage)), tint, _right);
+            _panels.Fill(new Rect(x, y + 19, 180, 3), Track);
+            _panels.Fill(new Rect(x, y + 19, Mathf.Round(180 * Mathf.Clamp01(percentage / 100)), 3), tint);
         }
 
-        private void EdgeBeacon(Vector2 world, string name, NumberLabel range, Color tint, Rect bounds, float width, float height)
+        private void EdgeBeacon(Vector2 world, string name, NumberLabel range, MeasuredLabel measured, Color tint, Rect bounds, float width, float height)
         {
             Vector3 view = _flight.BeaconViewport(world);
             if (view.x > 0.04f && view.x < 0.96f && view.y > 0.06f && view.y < 0.94f) return;
@@ -225,23 +242,21 @@ namespace Undergrid.Expedition
             float y = ray.y >= 0 ? bounds.yMax - origin.y : origin.y - bounds.yMin;
             Vector2 point = origin + ray * Mathf.Min(x / Mathf.Max(0.001f, Mathf.Abs(ray.x)),
                 y / Mathf.Max(0.001f, Mathf.Abs(ray.y)));
-            var marker = new Rect(point.x - 59, point.y - 12, 118, 25);
+            int distance = Mathf.RoundToInt(Vector2.Distance(world, _flight.Pilot.position));
+            string label = range.Text(distance, name);
+            float size = Mathf.Max(118, measured.Width(_canvas, label, _small) + 34);
+            var marker = new Rect(Mathf.Clamp(point.x - size * 0.5f, 19, width - 19 - size), point.y - 12, size, 25);
             if (_lastBeacon.Overlaps(marker))
                 marker.y += marker.y + 31 < bounds.yMax ? 28 : -28;
             _lastBeacon = marker;
-            Fill(marker, Ink);
-            var arrow = new Vector2(marker.x + 12, marker.center.y);
-            Matrix4x4 matrix = GUI.matrix;
-            GUIUtility.RotateAroundPivot(Mathf.Atan2(ray.y, ray.x) * Mathf.Rad2Deg, arrow);
-            Text(new Rect(arrow.x - 8, arrow.y - 11, 16, 22), "›", tint, _center);
-            GUI.matrix = matrix;
-            int distance = Mathf.RoundToInt(Vector2.Distance(world, _flight.Pilot.position));
-            Text(new Rect(marker.x + 24, marker.y, 92, 24), range.Text(distance, name), tint, _small);
+            _overlay.Fill(marker, Ink);
+            _overlay.Text(new Rect(marker.x + 4, marker.center.y - 11, 16, 22), "›", tint, _center, Mathf.Atan2(ray.y, ray.x) * Mathf.Rad2Deg);
+            _overlay.Text(new Rect(marker.x + 24, marker.y, size - 26, 24), label, tint, _small);
         }
 
         /// <summary>
         /// Хранит надпись с числом и собирает новую строку только при смене числа или названия.
-        /// IMGUI заново раскладывает каждый новый текст, поэтому для быстрых чисел можно задать наименьший период обновления в секундах.
+        /// Новый текст заново раскладывается по буквам, поэтому для быстрых чисел можно задать наименьший период обновления в секундах.
         /// </summary>
         private sealed class NumberLabel
         {
@@ -262,39 +277,31 @@ namespace Undergrid.Expedition
             }
         }
 
-        /// <summary>Помнит ширину последней надписи: IMGUI заново измеряет текст при каждом запросе.</summary>
+        /// <summary>Помнит ширину последней надписи, чтобы не измерять неизменный текст каждый кадр.</summary>
         private sealed class MeasuredLabel
         {
             private string _text;
             private float _width;
 
-            internal float Width(string text, GUIStyle style)
+            internal float Width(HudCanvas canvas, string text, HudStyle style)
             {
                 if (text == _text) return _width;
                 _text = text;
-                return _width = style.CalcSize(new GUIContent(text)).x;
+                return _width = canvas.Width(text, style);
             }
         }
 
-        private static void Reticle(Vector2 p)
+        private void Reticle(Vector2 p, float scale)
         {
-            Fill(new Rect(p.x - 12, p.y - 0.55f, 8, 1.1f), Mint);
-            Fill(new Rect(p.x + 4, p.y - 0.55f, 8, 1.1f), Mint);
-            Fill(new Rect(p.x - 0.55f, p.y - 12, 1.1f, 8), Mint);
-            Fill(new Rect(p.x - 0.55f, p.y + 4, 1.1f, 8), Mint);
-            Fill(new Rect(p.x - 1, p.y - 1, 2, 2), Color.white);
-        }
-
-        private static void Fill(Rect area, Color tint)
-        {
-            GUI.color = tint;
-            GUI.DrawTexture(area, Texture2D.whiteTexture);
-        }
-
-        private static void Text(Rect area, string value, Color tint, GUIStyle style)
-        {
-            GUI.color = tint;
-            GUI.Label(area, value, style);
+            // Линии заданы целыми пикселями, иначе привязка холста к пикселям делает их толще.
+            int pixels = Mathf.Max(1, Mathf.RoundToInt(1.1f * scale));
+            float line = pixels / scale;
+            float start = (pixels + 1) / 2 / scale;
+            _overlay.Fill(new Rect(p.x - 12, p.y - start, 8, line), Mint);
+            _overlay.Fill(new Rect(p.x + 4, p.y - start, 8, line), Mint);
+            _overlay.Fill(new Rect(p.x - start, p.y - 12, line, 8), Mint);
+            _overlay.Fill(new Rect(p.x - start, p.y + 4, line, 8), Mint);
+            _overlay.Fill(new Rect(p.x - 1, p.y - 1, 2, 2), Color.white);
         }
     }
 }
