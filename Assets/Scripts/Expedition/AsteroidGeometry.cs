@@ -428,16 +428,22 @@ namespace Undergrid.Expedition
                 if (!enumerator.MoveNext()) break;
                 Vector2Int start = enumerator.Current;
                 Vector2Int point = start;
-                var path = new List<Vector2> { layout.Point(start) };
+                _loop.Clear();
+                _loop.Add(start);
                 while (edges.Remove(point, out Vector2Int next))
                 {
-                    path.Add(layout.Point(next));
+                    _loop.Add(next);
                     point = next;
                     if (point == start) break;
                 }
 
-                if (path.Count < 4 || point != start) continue;
-                path.RemoveAt(path.Count - 1);
+                if (_loop.Count < 4 || point != start) continue;
+                _loop.RemoveAt(_loop.Count - 1);
+                StraightenSeams(_loop, _seams, layout);
+                // Полоса в одну клетку между двумя швами может сжаться в линию. Её площадь покрывают соседи.
+                if (_loop.Count < 3) continue;
+                var path = new List<Vector2>(_loop.Count);
+                foreach (Vector2Int corner in _loop) path.Add(layout.Point(corner));
                 _contours.Add(new SurfaceContour(path));
             }
 

@@ -17,6 +17,7 @@ namespace Undergrid.Expedition
         // Сетка участка ждёт очереди и пока показывает прежнюю поверхность.
         private readonly HashSet<Vector2Int> _stale = new();
         private readonly HashSet<Vector2Int> _lost = new();
+        private readonly HashSet<Vector2Int> _bared = new();
         private Asteroid _body;
         private bool _inFlight;
         private Vector2 _view, _ship;
@@ -321,6 +322,7 @@ namespace Undergrid.Expedition
         {
             _faces.Clear();
             _edges.Clear();
+            _seams.Clear();
             HexLayout layout = _body.Layout;
             Vector2 minimum = (Vector2)section * _sectionSize;
             Vector2 maximum = minimum + Vector2.one * _sectionSize;
@@ -387,8 +389,11 @@ namespace Undergrid.Expedition
             {
                 var d = Neighbors[i];
                 var other = (key.q + d.q, key.r + d.r);
-                if (_body.Slots.ContainsKey(other) && SectionAt(_body.Layout.Center(other)) == section) continue;
+                bool solid = _body.Slots.ContainsKey(other);
+                Vector2Int neighbor = solid ? SectionAt(_body.Layout.Center(other)) : default;
+                if (solid && neighbor == section) continue;
                 _edges.Add(center + Corners[i], center + Corners[(i + 1) % 6]);
+                if (solid) _seams.Add(center + Corners[i], neighbor);
             }
         }
 
@@ -460,7 +465,14 @@ namespace Undergrid.Expedition
                         var next = (key.q + d.q * i, key.r + d.r * i);
                         if (body.Slots.TryGetValue(next, out var neighbor))
                         {
-                            if (i == 1) _dirtySections.Add(SectionAt(neighbor.Center));
+                            if (i == 1)
+                            {
+                                _dirtySections.Add(SectionAt(neighbor.Center));
+                                // Спрямлённый шов соседа стал поверхностью, ему снова нужны точные грани.
+                                var bordering = SectionAt(body.Layout.Center(next));
+                                _dirtySections.Add(bordering);
+                                _collisionDirty.Add(bordering);
+                            }
                             break;
                         }
                         if (!body.Excavated.Contains(next) && !body.Caves.Contains(next)) break;
@@ -484,9 +496,19 @@ namespace Undergrid.Expedition
             }
             MarkCut(body, removed, gap);
             _lost.Clear();
+            _bared.Clear();
             foreach (Asteroid piece in pieces)
             {
-                foreach (var key in piece.Slots.Keys) _lost.Add(SectionAt(body.Layout.Center(key)));
+                foreach (var key in piece.Slots.Keys)
+                {
+                    var section = SectionAt(body.Layout.Center(key));
+                    _lost.Add(section);
+                    foreach (var d in Neighbors)
+                    {
+                        var other = (key.q + d.q, key.r + d.r);
+                        if (body.Slots.ContainsKey(other)) _bared.Add(SectionAt(body.Layout.Center(other)));
+                    }
+                }
                 MarkBacking(body, piece, piece.Excavated, gap);
                 MarkBacking(body, piece, piece.Caves, gap);
             }
@@ -497,6 +519,10 @@ namespace Undergrid.Expedition
                     if (Urgent(key)) RebuildCollider(key, gap);
                     else DropCollider(key);
                 }
+
+            // Эти участки сохранили все клетки, но их спрямлённый шов стал поверхностью.
+            foreach (var key in _bared)
+                if (!_lost.Contains(key) && !_collisionDirty.Contains(key)) RebuildCollider(key, gap);
 
             _dirtySections.UnionWith(_lost);
             foreach (var key in _dirtySections)
