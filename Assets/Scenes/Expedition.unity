@@ -289,6 +289,7 @@ MonoBehaviour:
   _safeImpactSpeed: 6
   _impactDamage: 0.25
   _maxImpactDamage: 22
+  _halfImpactMass: 60
 --- !u!4 &220552961
 Transform:
   m_ObjectHideFlags: 0

@@ -10,17 +10,21 @@ namespace Undergrid.Expedition
         private float _impactDamage = 0.25f;
         [SerializeField, Range(1, 100), Tooltip("Наибольший урон корпусу за один удар, %")]
         private float _maxImpactDamage = 22f;
+        [SerializeField, Min(1), Tooltip("Масса препятствия, при которой урон вдвое меньше полного, т. Более лёгкие обломки бьют слабее")]
+        private float _halfImpactMass = 60f;
         private const float ImpactGraceSeconds = 0.75f;
         private float _nextHullImpact;
         private bool _shipLost;
         internal float Hull { get; private set; } = 100;
 
-        private void OnShipImpact(float speed)
+        private void OnShipImpact(ShipImpact impact)
         {
-            if (!_running || _parking.HoldsShip || _shipLost || speed <= _safeImpactSpeed || Time.fixedTime < _nextHullImpact) return;
-            float excess = speed - _safeImpactSpeed;
+            if (!_running || _parking.HoldsShip || _shipLost) return;
+            float weight = HullImpact.Weight(impact.ObstacleMass, _halfImpactMass);
+            if (Cargo.OnBoard) _effects.ShipImpact(impact, weight, impact.Speed / _boostSpeed);
+            if (Time.fixedTime < _nextHullImpact) return;
             float armor = 1f - Contract.Bonus(RecoveryContract.Gear.Armor, 0.30f, 0.035f);
-            float damage = Mathf.Min(_maxImpactDamage, excess * excess * _impactDamage) * armor;
+            float damage = HullImpact.Damage(impact.Speed, _safeImpactSpeed, _impactDamage, _maxImpactDamage, weight) * armor;
             if (damage < 0.5f) return;
             _nextHullImpact = Time.fixedTime + ImpactGraceSeconds;
             Hull = Mathf.Max(0, Hull - damage);

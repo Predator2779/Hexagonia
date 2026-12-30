@@ -7,6 +7,8 @@ namespace Undergrid.Expedition
     {
         private const float FlashSeconds = 0.16f;
         private const float LargeSplitArea = 6f;
+        private const float WeakImpact = 0.06f;
+        private const float ImpactPause = 0.12f;
         private static readonly Color HotColor = new(1f, 0.55f, 0.2f);
         private readonly CameraShake _shake = new();
         private readonly RockDebris _debris;
@@ -14,6 +16,7 @@ namespace Undergrid.Expedition
         private RockCell _bittenCell;
         private Vector2 _bite;
         private float _toolFlashUntil;
+        private float _nextImpact;
 
         /// <summary>Возвращает смещение камеры в долях половины высоты экрана.</summary>
         internal Vector2 AdvanceShake(float seconds) => _shake.Advance(seconds);
@@ -130,6 +133,23 @@ namespace Undergrid.Expedition
             for (float along = -1f; along <= 1f; along += 0.25f)
                 _debris.Shards(center + crack * along, 0.12f, Vector2.zero, velocity, tint,
                     Mathf.RoundToInt(Mathf.Lerp(1, 5, strength)), Mathf.Lerp(0.07f, 0.2f, strength));
+        }
+
+        /// <summary>Показывает удар корабля: чем тяжелее препятствие и выше скорость, тем сильнее дрожь и ниже звук.</summary>
+        /// <param name="impact">Место и скорость удара.</param>
+        /// <param name="weight">Доля полной силы удара от массы препятствия.</param>
+        /// <param name="speed">Доля от наибольшей скорости корабля.</param>
+        internal void ShipImpact(in ShipImpact impact, float weight, float speed)
+        {
+            float strength = Mathf.Clamp01(speed) * Mathf.Sqrt(weight);
+            if (strength < WeakImpact || Time.time < _nextImpact) return;
+            _nextImpact = Time.time + ImpactPause;
+            _audio.Play(FlightSounds.Cue.Impact, Mathf.Lerp(1.7f, 0.8f, weight), Mathf.Lerp(0.2f, 1f, strength));
+            _shake.Kick(impact.Normal * (0.05f * strength));
+            _shake.Rumble(0.25f + 0.75f * strength);
+            var dust = new Color(0.5f, 0.53f, 0.6f);
+            _debris.Dust(impact.Point, Vector2.Perpendicular(impact.Normal) * 0.4f, Vector2.zero, dust, 4 + (int)(14 * strength), 0.6f + strength);
+            _debris.Shards(impact.Point, 0.2f, impact.Normal * (0.6f + strength), Vector2.zero, dust, 4 + (int)(16 * strength), 0.12f + 0.12f * strength);
         }
 
         private void Sparks(Vector2 center, Vector2 outward, Vector2 velocity, Color tint, int count, float spread)
