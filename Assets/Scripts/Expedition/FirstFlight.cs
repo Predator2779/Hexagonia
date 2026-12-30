@@ -194,7 +194,7 @@ namespace Hexagonia.Expedition
             _miner.gameObject.SetActive(false);
             _parking = new ShipParking(_ship, _port.Support, _field.RockMask, _parkingReach);
             _shipSprite = _ship.GetComponent<SpriteRenderer>();
-            _shipTurn = new ShipTurn(_shipSprite, _carrierFront);
+            _shipTurn = new ShipTurn(_shipSprite, _carrierTurn);
             _gear = new LandingGear(_shipSprite);
             _carrierThrusters = _ship.GetComponent<CarrierThrusters>();
             _ship.gameObject.AddComponent<ShipCollision>().Initialize(OnShipImpact);
@@ -560,7 +560,7 @@ namespace Hexagonia.Expedition
                 _pose.Draw(InsideCarrier || Walking || _climbing ? Vector2.zero : _miner.transform.InverseTransformDirection(_motor.Thrust));
             Vector2 aim = AimPoint(Input.mousePosition);
             UpdateHover(aim);
-            _lamps.Draw(_lampsOn, _ship.transform, _shipSprite.flipX, _miner.transform,
+            _lamps.Draw(_lampsOn, _ship.transform, _shipTurn.Nose, _miner.transform,
                 !Cargo.OnBoard && !InsideStation && !_climbing, aim);
             bool cracked = _cracked.Count > 0;
             _effects.Aim(!Cargo.OnBoard && !InsideStation && !_climbing && !_port.IsOpen, _miner.transform.position,
@@ -812,6 +812,7 @@ namespace Hexagonia.Expedition
 #endif
             _cabin?.Release();
             _gear?.Release();
+            _shipTurn?.Release();
             _port?.Release();
             if (_sourceSprite) Destroy(_sourceSprite);
             _effects?.Release();

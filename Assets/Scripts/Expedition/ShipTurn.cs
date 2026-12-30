@@ -4,18 +4,15 @@ namespace Hexagonia.Expedition
 {
     /// <summary>
     /// Разворачивает корабль носом в другую сторону вокруг его вертикальной оси.
-    /// Вид собирается из борта и носовой части, как у повёрнутого бруска. Физическое тело не меняется.
+    /// Показывает нарисованные кадры от борта до вида спереди, вторая половина разворота зеркальна. Физическое тело не меняется.
     /// </summary>
     internal sealed class ShipTurn
     {
-        private const float Seconds = 0.55f;
-        // Самое широкое сечение кабины. Сужающийся нос при развороте уходит за него.
-        private const float CabinOffset = 0.68f;
-        private const float HalfWidth = 0.42f;
-        private const float SideShade = 0.28f;
+        private const float Seconds = 0.7f;
+        private const int Frames = 6;
         private readonly SpriteRenderer _shell;
-        private readonly SpriteRenderer _side;
-        private readonly SpriteRenderer _front;
+        private readonly Sprite _side;
+        private readonly Sprite[] _frames = new Sprite[Frames];
         private float _elapsed = Seconds;
         private float _from = 1;
 
@@ -33,21 +30,24 @@ namespace Hexagonia.Expedition
 
         private float Angle => Mathf.PI * Mathf.SmoothStep(0, 1, _elapsed / Seconds);
 
-        internal ShipTurn(SpriteRenderer shell, Sprite front)
+        /// <param name="shell">Спрайт корпуса, вид сбоку.</param>
+        /// <param name="sheet">Кадры в один ряд с равным шагом угла. Последний показывает корабль спереди.</param>
+        internal ShipTurn(SpriteRenderer shell, Texture2D sheet)
         {
             _shell = shell;
-            _side = CreateView("Борт", shell.sprite);
-            _front = CreateView("Нос", front);
-            _front.sortingOrder++;
+            _side = shell.sprite;
+            float width = (float)sheet.width / Frames;
+            for (int i = 0; i < Frames; i++)
+                _frames[i] = Sprite.Create(sheet, new Rect(i * width, 0, width, sheet.height), Vector2.one * 0.5f,
+                    _side.pixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
 
         /// <summary>Начинает разворот. Повторный вызов во время разворота ничего не меняет.</summary>
-        internal bool TryBegin()
+        internal void TryBegin()
         {
-            if (Active) return false;
+            if (Active) return;
             _from = _shell.flipX ? -1 : 1;
             _elapsed = 0;
-            return true;
         }
 
         /// <summary>Сразу завершает разворот, например при посадке или загрузке рейса.</summary>
@@ -56,7 +56,7 @@ namespace Hexagonia.Expedition
             if (!Active) return;
             _elapsed = Seconds;
             _shell.flipX = _from > 0;
-            Show(false);
+            _shell.sprite = _side;
         }
 
         internal void Advance(float seconds)
@@ -68,34 +68,15 @@ namespace Hexagonia.Expedition
                 return;
             }
             _elapsed += seconds;
-            float nose = Nose, depth = Mathf.Sin(Angle);
+            float nose = Nose;
             _shell.flipX = nose < 0;
-            Show(true);
-            _side.transform.localPosition = new Vector3(-Mathf.Sign(nose) * HalfWidth * depth, 0, 0);
-            _side.transform.localScale = new Vector3(nose, 1, 1);
-            float light = 1 - SideShade * depth;
-            _side.color = new Color(light, light, light);
-            _front.transform.localPosition = new Vector3(nose * CabinOffset, 0, 0);
-            _front.transform.localScale = new Vector3(Mathf.Max(0.001f, depth), 1, 1);
-            _front.color = new Color(1, 1, 1, Mathf.InverseLerp(0.25f, 0.65f, depth));
+            int frame = Mathf.RoundToInt(Mathf.Acos(Mathf.Abs(nose)) / (Mathf.PI * 0.5f) * Frames);
+            _shell.sprite = frame == 0 ? _side : _frames[frame - 1];
         }
 
-        private void Show(bool turning)
+        internal void Release()
         {
-            _shell.enabled = !turning;
-            _side.enabled = _front.enabled = turning;
-        }
-
-        private SpriteRenderer CreateView(string name, Sprite sprite)
-        {
-            var view = new GameObject(name).AddComponent<SpriteRenderer>();
-            view.transform.SetParent(_shell.transform, false);
-            view.sprite = sprite;
-            view.sharedMaterial = _shell.sharedMaterial;
-            view.sortingLayerID = _shell.sortingLayerID;
-            view.sortingOrder = _shell.sortingOrder;
-            view.enabled = false;
-            return view;
+            foreach (Sprite frame in _frames) Object.Destroy(frame);
         }
     }
 }

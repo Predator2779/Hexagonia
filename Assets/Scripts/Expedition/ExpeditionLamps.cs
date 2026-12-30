@@ -35,14 +35,16 @@ namespace Hexagonia.Expedition
             return obj.transform;
         }
 
-        internal void Draw(bool on, Transform ship, bool flipped, Transform miner, bool exterior, Vector2 aim)
+        internal void Draw(bool on, Transform ship, float nose, Transform miner, bool exterior, Vector2 aim)
         {
             if (!_carrier) return;
             _carrier.gameObject.SetActive(on);
             _helmet.gameObject.SetActive(on && exterior);
             if (!on) return;
-            Vector2 forward = (Vector2)ship.right * (flipped ? -1 : 1);
-            DrawBeam(_carrier, (Vector2)ship.position + forward * 1.35f, forward, 11f, 3.9f);
+            // Во время разворота луч сжимается вместе с проекцией носа.
+            Vector2 forward = (Vector2)ship.right * Mathf.Sign(nose);
+            float share = Mathf.Max(0.05f, Mathf.Abs(nose));
+            DrawBeam(_carrier, (Vector2)ship.position + (Vector2)ship.right * (nose * 1.35f), forward, 11f * share, 3.9f * share);
             if (!exterior) return;
             Vector2 head = (Vector2)miner.position + (Vector2)miner.up * 0.22f;
             Vector2 direction = (aim - head).normalized;

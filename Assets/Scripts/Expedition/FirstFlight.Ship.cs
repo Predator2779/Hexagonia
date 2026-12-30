@@ -10,7 +10,7 @@ namespace Hexagonia.Expedition
         private const float DockProbePeriod = 0.1f;
         private const float SeekSeconds = 1.2f;
 
-        [SerializeField, Tooltip("Вид корабля спереди для анимации разворота")] private Sprite _carrierFront;
+        [SerializeField, Tooltip("Кадры разворота корабля от борта до вида спереди, в один ряд")] private Texture2D _carrierTurn;
         private readonly List<Collider2D> _nearbyRock = new();
         private ShipTurn _shipTurn;
         private LandingGear _gear;
