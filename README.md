@@ -18,7 +18,7 @@ Hexagonia — 2D-игра про космического старателя. С
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Tools\Publish-WebGL.ps1 -BuildPath 'C:\Builds\Hexagonia-WebGL'
 ```
 
-Скрипт отправит готовую сборку в ветку `gh-pages`. GitHub Pages автоматически опубликует её по [постоянному адресу демо](https://predator2779.github.io/Undergrid-Prototype/). Ход публикации виден в [GitHub Actions](https://github.com/Predator2779/Undergrid-Prototype/actions). Чтобы загрузить новую версию, обновите страницу после завершения публикации. Сохранение привязано к адресу демо.
+Скрипт отправит готовую сборку в ветку `gh-pages`. GitHub Pages автоматически опубликует её по [постоянному адресу демо](https://predator2779.github.io/Hexagonia/). Ход публикации виден в [GitHub Actions](https://github.com/Predator2779/Hexagonia/actions). Чтобы загрузить новую версию, обновите страницу после завершения публикации. Сохранение привязано к адресу демо.
 
 Для локальной проверки добавьте **Web Build Support** к Unity 6000.3.30f1 в Unity Hub. В Unity выберите **File → Build Profiles → Web → Switch Platform → Build And Run**.
 
