@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Undergrid.Expedition
 {
@@ -76,9 +77,10 @@ namespace Undergrid.Expedition
         internal float Oxygen => _oxygen;
         internal bool HasAir => Cargo.OnBoard || InsideStation || _climbing || _port.IsBreathable(_miner.position);
         private Vector2 _cameraVelocity;
-        private Vector2 _lastMiningKick;
-        [SerializeField, Range(0, 1.5f), Tooltip("Сила короткого смещения камеры при разрушении породы")]
-        private float _miningKick = 0.8f;
+        private Vector2 _shakeOffset;
+        [FormerlySerializedAs("_miningKick")]
+        [SerializeField, Range(0, 2), Tooltip("Сила тряски камеры от ударов. Игрок дополнительно меняет её в настройках")]
+        private float _shakeStrength = 1f;
         private float _zoomVelocity;
         private float _zoom;
         private float _cameraAngle;
@@ -104,9 +106,6 @@ namespace Undergrid.Expedition
         private float _pickupRadius = 0.43f;
         [SerializeField, Min(0.1f), Tooltip("Дальность захвата опоры от края корпуса, м")]
         private float _parkingReach = 2.8f;
-        private RockCell _target;
-        private RockCell _aimCell;
-        private Vector2 _toolContact;
         // Насколько старатель на экране отстаёт от своего положения в физике.
         private Vector2 MinerDisplayLag => _miner.position - (Vector2)_miner.transform.position;
         private StationPort _port;
@@ -121,8 +120,6 @@ namespace Undergrid.Expedition
         internal Vector2? CarrierBeacon => !Cargo.OnBoard && !InsideStation && !_climbing ? _ship.position : null;
         internal Vector3 BeaconViewport(Vector2 target) => _camera.WorldToViewportPoint(target);
         private Vector2 _direction;
-        private float _digTime;
-        private float _nextToolHit;
         private float _noticeUntil;
         private string _notice;
 
@@ -272,7 +269,7 @@ namespace Undergrid.Expedition
             }
 
             Vector3 pointer = Input.mousePosition;
-            Vector2 aim = _camera.ScreenToWorldPoint(pointer);
+            Vector2 aim = AimPoint(pointer);
             _turnInput = Axis(KeyCode.Q, KeyCode.E);
             _land = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
             _boost = Input.GetKey(KeyCode.LeftShift);
@@ -306,6 +303,9 @@ namespace Undergrid.Expedition
                 _pickupUntil = Time.time + 2.4f;
             }
         }
+
+        // Тряска сдвигает только картинку. Без поправки прицел перескакивал бы на соседний блок и сбрасывал добычу.
+        private Vector2 AimPoint(Vector3 pointer) => (Vector2)_camera.ScreenToWorldPoint(pointer) - _shakeOffset;
 
         private void OpenJournal()
         {
@@ -384,6 +384,7 @@ namespace Undergrid.Expedition
         public void Step(Vector2 direction, Vector2 aim, bool interact, bool dig, float seconds)
         {
             _direction = Vector2.ClampMagnitude(direction, 1);
+            BreakCracked();
             if (_climbing)
             {
                 if (interact) LeaveLadder();
@@ -563,20 +564,22 @@ namespace Undergrid.Expedition
             _camera.transform.rotation = Quaternion.Euler(0, 0, _cameraAngle);
             _camera.orthographicSize = Mathf.SmoothDamp(_camera.orthographicSize, _zoom,
                 ref _zoomVelocity, _cameraDamping);
-            Vector2 previous = (Vector2)_camera.transform.position - _lastMiningKick;
+            Vector2 previous = (Vector2)_camera.transform.position - _shakeOffset;
             Vector2 center = Vector2.SmoothDamp(previous, Pilot.transform.position, ref _cameraVelocity, _cameraDamping);
-            _lastMiningKick = _effects.MiningKick * _miningKick;
-            center += _lastMiningKick;
+            _shakeOffset = _effects.AdvanceShake(Time.deltaTime) * (_shakeStrength * RunMenu.Shake * _camera.orthographicSize);
+            center += _shakeOffset;
             _camera.transform.position = new Vector3(center.x, center.y, -10);
             _sky.Follow(_camera);
             Cursor.visible = Cargo.OnBoard || InsideStation || _climbing || _port.IsOpen;
             if (!IsPiloting)
                 _pose.Draw(InsideCarrier || Walking || _climbing ? Vector2.zero : _miner.transform.InverseTransformDirection(_motor.Thrust));
-            Vector2 aim = _camera.ScreenToWorldPoint(Input.mousePosition);
+            Vector2 aim = AimPoint(Input.mousePosition);
             UpdateHover(aim);
             _lamps.Draw(_lampsOn, _ship.transform, _shipSprite.flipX, _miner.transform,
                 !Cargo.OnBoard && !InsideStation && !_climbing, aim);
-            _effects.Aim(!Cargo.OnBoard && !InsideStation && !_climbing && !_port.IsOpen, _miner.transform.position, _toolContact - MinerDisplayLag, _target, Progress, _tool);
+            bool cracked = _cracked.Count > 0;
+            _effects.Aim(!Cargo.OnBoard && !InsideStation && !_climbing && !_port.IsOpen, _miner.transform.position,
+                _toolContact - MinerDisplayLag, cracked ? _cracked[0].cell : _target, Progress, cracked, _tool);
 #if UNITY_WEBGL && !UNITY_EDITOR && UNDERGRID_PERFORMANCE
             ReportPerformanceFrame();
 #endif
@@ -801,87 +804,6 @@ namespace Undergrid.Expedition
             EnterCabin();
             _effects.Pulse(_ship.position, FlightEffects.ScanColor, 0.8f);
             Notify(message);
-        }
-
-        private void Mine(RockCell cell, float seconds)
-        {
-            if (cell != _target) CancelDig();
-            if (cell == null || !cell.Active) return;
-            if (cell.Owner.IsContractSample)
-            {
-                Notify("К-17 нужен целиком. Используйте трос");
-                return;
-            }
-
-            string blocked = MissingMiningSkill(cell);
-            if (blocked != null)
-            {
-                Notify(blocked);
-                return;
-            }
-
-            var material = cell.Material;
-            _target = cell;
-            _digTime += seconds;
-            float work = _digTime * ToolSpeed(cell);
-            Progress = Mathf.Clamp01(work / Mathf.Max(0.01f, cell.MiningSeconds));
-            if (Progress < 1)
-            {
-                if (_digTime >= _nextToolHit)
-                {
-                    _nextToolHit = _digTime + (_tool == MiningTool.Pick ? 0.23f : 0.16f);
-                    _effects.ToolHit(_aimCell == cell ? _toolContact : cell.Owner.WorldCenter(cell), _miner.position, _field.OreTint(material), material.Value > 0, _tool);
-                }
-                return;
-            }
-            _effects.Play(FlightSounds.Cue.Break);
-            RockCell[] burst = _tool == MiningTool.Cutter ? CutterTargets(cell) : null;
-            ExtractCell(cell);
-            if (burst != null)
-                foreach (RockCell extra in burst)
-                    if (extra != null && extra.Active && MissingMiningSkill(extra) == null) ExtractCell(extra);
-            CancelDig();
-        }
-
-        private void ExtractCell(RockCell cell)
-        {
-            var material = cell.Material;
-            int bodyCount = _field.BodyCount;
-            Vector2 center = cell.Owner.WorldCenter(cell);
-            var body = cell.Owner.Body;
-            Vector3 scale = Vector3.one * cell.Diameter;
-            Vector2 velocity = body.GetPointVelocity(center);
-            if (_field.TryExtract(cell, Cargo))
-            {
-                _mined += cell.Yield;
-                Color tint = _field.OreTint(material);
-                Physics2D.SyncTransforms();
-                Vector2 point = DropExit(center);
-                _effects.Drop(tint, scale, point, velocity, _miner.position, _field.CargoType(material), cell.Yield);
-                bool split = _field.BodyCount > bodyCount;
-                _effects.RockBreak(center, _miner.position, tint, cell.Diameter, material.Value > 0, split);
-                if (split) Notify("Раскол! Вернитесь на борт и зацепите обломок клавишей T");
-            }
-        }
-
-        private Vector2 DropExit(Vector2 cellCenter)
-        {
-            Vector2 towardMiner = _miner.position - cellCenter;
-            float travel = Mathf.Max(0, towardMiner.magnitude - 0.50f);
-            for (float distance = 0; distance <= travel; distance += 0.08f)
-            {
-                Vector2 point = cellCenter + towardMiner.normalized * distance;
-                if (!Physics2D.OverlapCircle(point, 0.08f, _field.RockMask)) return point;
-            }
-            return cellCenter;
-        }
-
-        private void CancelDig()
-        {
-            _target = null;
-            _digTime = 0;
-            _nextToolHit = 0;
-            Progress = 0;
         }
 
         private void OnDisable()

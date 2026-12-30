@@ -2,6 +2,25 @@ using UnityEngine;
 
 namespace Undergrid.Expedition
 {
+    /// <summary>Состояние блока под инструментом в координатах тела.</summary>
+    internal readonly struct ToolMark
+    {
+        /// <summary>Значение вспышки, при котором блок целиком белеет перед разрушением.</summary>
+        internal const float Shattered = 2f;
+        internal readonly Vector2 Cell, Bite;
+        internal readonly float Size, Progress, Flash;
+        internal readonly bool Hot;
+
+        /// <param name="cell">Центр блока.</param>
+        /// <param name="bite">Место первого удара, от него расходятся трещины.</param>
+        /// <param name="size">Диаметр блока.</param>
+        /// <param name="progress">Доля выполненной работы.</param>
+        /// <param name="flash">Вспышка от удара, от нуля до единицы, или <see cref="Shattered"/>.</param>
+        /// <param name="hot">Блок раскалён лазером.</param>
+        internal ToolMark(Vector2 cell, Vector2 bite, float size, float progress, float flash, bool hot) =>
+            (Cell, Bite, Size, Progress, Flash, Hot) = (cell, bite, size, progress, flash, hot);
+    }
+
     /// <summary>Хранит карту вскрытой породы и последний импульс сканера в координатах тела.</summary>
     internal sealed class AsteroidSurvey
     {
@@ -14,6 +33,7 @@ namespace Undergrid.Expedition
         private static readonly int Excavation = Shader.PropertyToID("_Excavation");
         private static readonly int HasExcavation = Shader.PropertyToID("_HasExcavation");
         private static readonly int Tool = Shader.PropertyToID("_Tool");
+        private static readonly int ToolBite = Shader.PropertyToID("_ToolBite");
         private static readonly int Scan = Shader.PropertyToID("_Scan");
         /// <summary>Степень вскрытия породы, один байт на точку: шейдер читает только красный канал.</summary>
         private Texture2D _mask;
@@ -176,11 +196,13 @@ namespace Undergrid.Expedition
             return _scanEnd - Time.time > 0.45f && (local - _scanCenter).sqrMagnitude <= distance * distance;
         }
 
-        internal void ShowTool(Vector2 center, float progress, float flash = 0)
+        /// <summary>Показывает след инструмента на одном блоке. Значение по умолчанию убирает след.</summary>
+        internal void ShowTool(in ToolMark mark)
         {
-            if (!Material || (_shared && progress == 0 && flash == 0)) return;
+            if (!Material || (_shared && mark.Progress == 0)) return;
             MakeLocal();
-            Material.SetVector(Tool, new Vector4(center.x, center.y, progress, flash));
+            Material.SetVector(Tool, new Vector4(mark.Cell.x, mark.Cell.y, mark.Progress, mark.Flash));
+            Material.SetVector(ToolBite, new Vector4(mark.Bite.x, mark.Bite.y, mark.Size, mark.Hot ? 1 : 0));
         }
 
         internal void Draw()

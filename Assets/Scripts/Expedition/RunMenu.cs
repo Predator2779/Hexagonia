@@ -18,6 +18,9 @@ namespace Undergrid.Expedition
         internal static float Music { get; private set; } = PlayerPrefs.GetFloat("undergrid.music", 0.30f);
         internal static float Effects { get; private set; } = PlayerPrefs.GetFloat("undergrid.effects", 0.75f);
 
+        /// <summary>Сила тряски камеры, выбранная игроком. Ноль выключает её.</summary>
+        internal static float Shake { get; private set; } = PlayerPrefs.GetFloat("undergrid.shake", 1f);
+
         private readonly GameObject _canvas;
         private readonly RectTransform _panel;
         private readonly Func<bool> _save;
@@ -167,7 +170,7 @@ namespace Undergrid.Expedition
                     }, RunArchive.HasSave, true);
                     Button("Начать стандартный рейс", () => StartWorld(RunArchive.WorldOptions.Defaults()));
                     Button("Создать мир", () => Open(Page.World));
-                    Button("Громкость", () => Audio(Page.Title));
+                    Button("Настройки", () => Audio(Page.Title));
                     break;
                 case Page.World:
                     Label("Новый сектор", 24, TextColor, 34);
@@ -176,7 +179,7 @@ namespace Undergrid.Expedition
                 case Page.Pause:
                     Label("ПАУЗА", 23, TextColor, 36);
                     Button("Продолжить", Hide, accent: true);
-                    Button("Громкость", () => Audio(Page.Pause));
+                    Button("Настройки", () => Audio(Page.Pause));
                     Button("Сохранить", () => { _message = _save() ? "Игра сохранена" : "Сохранение недоступно"; Draw(); });
                     Button("Выйти в меню", () =>
                     {
@@ -192,9 +195,10 @@ namespace Undergrid.Expedition
                     Button("Вернуться в рейс  ·  J", Hide, accent: true);
                     break;
                 case Page.Audio:
-                    Label("Громкость", 23, TextColor, 34);
+                    Label("Настройки", 23, TextColor, 34);
                     Volume("Музыка", Music, value => { Music = value; PlayerPrefs.SetFloat("undergrid.music", value); });
                     Volume("Эффекты", Effects, value => { Effects = value; PlayerPrefs.SetFloat("undergrid.effects", value); });
+                    Volume("Тряска камеры", Shake, value => { Shake = value; PlayerPrefs.SetFloat("undergrid.shake", value); }, "Слабее", "Сильнее");
                     Button("Готово", () => { PlayerPrefs.Save(); Open(_previous); }, accent: true);
                     break;
             }
@@ -389,12 +393,12 @@ namespace Undergrid.Expedition
             Open(Page.Audio);
         }
 
-        private void Volume(string title, float value, Action<float> changed)
+        private void Volume(string title, float value, Action<float> changed, string less = "Тише", string more = "Громче")
         {
             Label($"{title}   {value * 100:0}%", 19, TextColor, 30);
             var row = Row();
-            Button("Тише", () => { changed(Mathf.Clamp01(value - 0.1f)); Draw(); }, parent: row);
-            Button("Громче", () => { changed(Mathf.Clamp01(value + 0.1f)); Draw(); }, parent: row);
+            Button(less, () => { changed(Mathf.Clamp01(value - 0.1f)); Draw(); }, parent: row);
+            Button(more, () => { changed(Mathf.Clamp01(value + 0.1f)); Draw(); }, parent: row);
         }
 
         private void JournalRow(AssignmentRow entry)

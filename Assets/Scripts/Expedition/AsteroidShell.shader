@@ -6,6 +6,7 @@ Shader "Undergrid/Asteroid Shell"
         _Excavation ("Excavation", 2D) = "black" {}
         [HideInInspector] _Scan ("Scan center, radius, fade", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Tool ("Tool cell, progress, flash", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _ToolBite ("Tool bite point, cell size, heat", Vector) = (0, 0, 1, 0)
         [HideInInspector] _ExcavationExtent ("Excavation extent", Float) = 1
         [HideInInspector] _HasExcavation ("Has excavation", Float) = 0
     }
@@ -42,6 +43,7 @@ Shader "Undergrid/Asteroid Shell"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Scan;
                 float4 _Tool;
+                float4 _ToolBite;
                 half4 _ShellTint;
                 float _ExcavationExtent;
                 float _HasExcavation;
@@ -58,6 +60,29 @@ Shader "Undergrid/Asteroid Shell"
                 output.face = input.face;
                 output.color = input.color;
                 return output;
+            }
+
+            // Трещины расходятся лучами от скола и удлиняются с каждым ударом. Расстояния в диаметрах блока.
+            half Cracks(float2 offset, float radius, float progress, float hairline)
+            {
+                const float rays = 5;
+                float seed = frac(dot(_Tool.xy, float2(12.99, 78.23)) * 7.13);
+                float turn = atan2(offset.y, offset.x) / TWO_PI + 0.5;
+                turn += 0.034 * sin(radius * 8 + seed * 40) + 0.010 * sin(radius * 24 + seed * 90);
+                float position = turn * rays + seed;
+                float index = floor(position + 0.5);
+                float wrapped = index - rays * floor(index / rays);
+                float ray = frac(sin(wrapped * 41.3 + seed * 91.7) * 4375.85);
+                float reach = progress * (0.65 + 0.85 * ray);
+                float gap = abs(position - index) / rays * TWO_PI * radius;
+                half width = hairline * (1 + progress) * saturate(1.15 - radius / max(reach, 0.001));
+                half crack = (1 - smoothstep(width, width + hairline, gap)) * step(radius, reach);
+                // Короткие перемычки между лучами появляются ближе к концу.
+                float sector = floor(position) - rays * floor(floor(position) / rays);
+                float bridge = frac(sin(sector * 17.9 + seed * 53.1) * 2718.28);
+                float ring = abs(radius - 0.20 - 0.30 * bridge - 0.05 * sin(turn * 60));
+                half link = (1 - smoothstep(hairline * 0.6, hairline * 1.6, ring)) * step(0.25 + 0.55 * bridge, progress);
+                return max(crack, link);
             }
 
             half4 Frag(Varyings input) : SV_Target
@@ -120,9 +145,21 @@ Shader "Undergrid/Asteroid Shell"
                 }
                 if (_Tool.z > 0 && distance(input.cell, _Tool.xy) < 0.0001)
                 {
-                    half fill = 1 - smoothstep(_Tool.z * 0.88, _Tool.z * 0.88 + 0.035, bevelDist);
-                    rock = lerp(rock, half3(1, 0.75, 0.33), fill * 0.76);
-                    rock += half3(0.27, 0.15, 0.051) * _Tool.w * (1 - smoothstep(0.8, 1.0, bevelDist));
+                    float progress = _Tool.z;
+                    half flash = min(_Tool.w, 1);
+                    half hot = _ToolBite.w;
+                    float2 bite = (p - _ToolBite.xy) / _ToolBite.z;
+                    float radius = length(bite);
+                    half fill = 1 - smoothstep(progress * 0.88, progress * 0.88 + 0.035, bevelDist);
+                    rock = lerp(rock, half3(1, 0.75, 0.33), fill * 0.12 * (1 - hot));
+                    // Раскалённая порода светлеет от тёмно-красного к жёлтому, сильнее всего у луча.
+                    half3 glow = lerp(half3(0.62, 0.09, 0.03), half3(1, 0.74, 0.32), progress * progress);
+                    rock = lerp(rock, glow, hot * progress * (0.9 - 0.45 * saturate(radius)));
+                    half chip = 1 - smoothstep(0.04 + 0.07 * progress, 0.09 + 0.09 * progress, radius);
+                    half crack = max(Cracks(bite, radius, progress, 0.0065 / _ToolBite.z + 0.006), chip * 0.75);
+                    rock = lerp(rock, lerp(rock * 0.16, half3(1, 0.93, 0.7), hot), crack);
+                    rock += half3(1, 0.82, 0.52) * flash * (0.09 + 0.75 * (1 - smoothstep(0.0, 0.5, radius)));
+                    rock = lerp(rock, half3(1, 0.98, 0.93), saturate(_Tool.w - 1) * 0.92);
                 }
                 return half4(rock + half3(0.04, 0.23, 0.25) * ring, 1);
             }

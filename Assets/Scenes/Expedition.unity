@@ -272,7 +272,7 @@ MonoBehaviour:
   _scanReach: 7
   _scanRadius: 3.2
   _scanDuration: 5
-  _miningKick: 0.8
+  _shakeStrength: 1
   _surfaceTolerance: 16
   _shipAcceleration: 3.2
   _nearZoom: 2.6
