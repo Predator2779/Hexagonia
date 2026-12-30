@@ -5,8 +5,6 @@ namespace Undergrid.Expedition
 {
     public sealed partial class OreField
     {
-        private const float AttractionRange = 5f;
-
         private struct GravityBody
         {
             internal Rigidbody2D body;
@@ -40,7 +38,7 @@ namespace Undergrid.Expedition
             for (int i = 0; i < _gravityBodies.Count; i++)
             {
                 GravityBody first = _gravityBodies[i];
-                float maxX = first.radius + maxRadius + AttractionRange;
+                float maxX = first.radius + maxRadius + _attractionRange;
                 for (int j = i + 1; j < _gravityBodies.Count; j++)
                 {
                     GravityBody second = _gravityBodies[j];
@@ -73,8 +71,8 @@ namespace Undergrid.Expedition
         {
             Vector2 offset = second.center - first.center;
             float radius = first.radius + second.radius;
-            if (offset.sqrMagnitude >= Square(radius + AttractionRange)) return;
-            Vector2 force = Attraction(offset, radius) * (first.mass * second.mass);
+            if (offset.sqrMagnitude >= Square(radius + _attractionRange)) return;
+            Vector2 force = Attraction(offset, radius) * (_mutualAttraction * first.mass * second.mass);
             first.force += force;
             second.force -= force;
         }

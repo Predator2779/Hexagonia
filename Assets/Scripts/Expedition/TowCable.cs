@@ -13,6 +13,7 @@ namespace Undergrid.Expedition
         private readonly float _baseCapacity;
         private readonly float _reinforcedCapacity;
         private readonly RecoveryContract _contract;
+        internal const int CapacityPerLevel = 16;
         private const float WorkingLength = 2.8f;
         private const int Segments = 12;
 
@@ -30,7 +31,7 @@ namespace Undergrid.Expedition
             _line.enabled = true;
         }
 
-        private float Capacity => _contract.Reinforced ? _reinforcedCapacity + 4f * (_contract.Level(RecoveryContract.Gear.Tow) - 1) : _baseCapacity;
+        private float Capacity => _contract.Reinforced ? _reinforcedCapacity + CapacityPerLevel * (_contract.Level(RecoveryContract.Gear.Tow) - 1) : _baseCapacity;
         internal float LoadRatio => Load ? Load.Body.mass / Capacity : 0;
 
         internal TowCable(Rigidbody2D ship, OreField field, float range, float baseCapacity,

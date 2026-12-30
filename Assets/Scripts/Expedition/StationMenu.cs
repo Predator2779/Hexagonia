@@ -473,7 +473,7 @@ namespace Undergrid.Expedition
             }),
             ("Корабль", new[]
             {
-                (RecoveryContract.Gear.Tow, "Усиленный трос", "Первый уровень для К-17, следующие дают +4 т"),
+                (RecoveryContract.Gear.Tow, "Усиленный трос", $"Первый уровень для К-17, следующие дают +{TowCable.CapacityPerLevel} т"),
                 (RecoveryContract.Gear.Drive, "Двигатели", "Увеличивают ускорение"),
                 (RecoveryContract.Gear.Fuel, "Топливная система", "Уменьшает расход топлива"),
                 (RecoveryContract.Gear.Armor, "Броня", "Снижает урон от столкновений"),

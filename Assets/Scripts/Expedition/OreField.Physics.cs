@@ -24,6 +24,7 @@ namespace Undergrid.Expedition
         }
 
         private const float ExactRange = 40f;
+        private const float ContactPreparationRange = 5f;
 
         // Вне радиуса взаимодействия оставляем изображение. Включаем решатель до сближения.
         private bool NeedsPhysics(Asteroid rock, Vector2 center, float clearance, bool protectedBody)
@@ -36,7 +37,7 @@ namespace Undergrid.Expedition
             foreach (var other in _candidates)
             {
                 if (rock == other) continue;
-                float reach = rock.RenderRadius + other.RenderRadius + AttractionRange +
+                float reach = rock.RenderRadius + other.RenderRadius + ContactPreparationRange +
                     (drift - other.DriftVelocity).magnitude * PreparationTime;
                 if ((center - PositionOf(other)).sqrMagnitude <= Square(reach)) return true;
             }

@@ -30,11 +30,18 @@ namespace Undergrid.Expedition
         internal float CellScale => _hexScale;
         [SerializeField, Min(0.1f), Tooltip("Масса клетки пустой породы")] private float _rockMass = 1;
         [SerializeField, Min(0.1f), Tooltip("Масса клетки медной руды")] private float _oreMass = 2;
+        [SerializeField, Min(0.1f), Tooltip("Во сколько раз тела тяжелее суммы масс своих клеток. Чем больше, тем слабее их толкают корабль и удары")]
+        private float _bodyDensity = 4f;
+        internal float BodyDensity => _bodyDensity;
         [SerializeField, Tooltip("Начальный дрейф в метрах в секунду")] private Vector2 _drift = new(0, 0.035f);
         [SerializeField, Tooltip("Вращение в градусах в секунду")] private float _spin = 0.8f;
         [SerializeField, Min(0), Tooltip("Скорость расхождения обломков в м/с")] private float _separation = 0.28f;
         private const float MaxSplitImpulse = 0.34f;
-        [SerializeField, Min(0), Tooltip("Сила местного притяжения")] private float _gravity = 0.035f;
+        [SerializeField, Min(0), Tooltip("Сила притяжения корабля и старателя на тонну массы тела")] private float _gravity = 0.003f;
+        [SerializeField, Min(1), Tooltip("Расстояние от поверхности, на котором притяжение тела сходит на нет, м")]
+        private float _attractionRange = 15f;
+        [SerializeField, Range(0, 1), Tooltip("Доля этой силы, с которой астероиды тянут друг друга. При больших значениях скопления слипаются")]
+        private float _mutualAttraction = 0.02f;
 
         internal float SectorRadius => _sectorRadius;
         internal readonly SurfaceResources Surfaces = new();
@@ -196,7 +203,7 @@ namespace Undergrid.Expedition
             }
             if (archiveVersion >= 7 && data.mass > 0 && data.radius > 0)
             {
-                rock.RestoreStatistics(data, BackingGap);
+                rock.RestoreStatistics(data, this);
                 rock.PackedGeology = data;
             }
             else
@@ -211,7 +218,7 @@ namespace Undergrid.Expedition
 
         private void GenerateContractSample()
         {
-            // Девятнадцать клеток, из них семь рудных. При базовых массах образец весит 26 т.
+            // Девятнадцать клеток, из них семь рудных. При базовых массах и плотности 4 образец весит 104 т.
             Asteroid sample = CreateBody(transform.position + (Vector3)_sampleOffset, Quaternion.Euler(0, 0, 12), 1, new HexLayout(0.4f));
             sample.IsContractSample = true;
             sample.DisplayName = "Образец К-17";
@@ -433,14 +440,14 @@ namespace Undergrid.Expedition
 
         private void FixedUpdate()
         {
-            if (_gravity > 0) ApplyLocalGravity();
+            if (_gravity * _mutualAttraction > 0) ApplyLocalGravity();
             RefreshCollisionModes();
         }
 
         private Vector2 Attraction(Vector2 offset, float radius)
         {
             float distance = offset.magnitude;
-            float falloff = Mathf.Clamp01(1 - (distance - radius) / 5f);
+            float falloff = Mathf.Clamp01(1 - (distance - radius) / _attractionRange);
             float softened = Mathf.Max(1f, Mathf.Max(distance, radius));
             return offset.normalized * (_gravity * falloff / (softened * softened));
         }
@@ -629,7 +636,7 @@ namespace Undergrid.Expedition
                 CarryMotion(body);
                 Vector2 apart = body.worldCenterOfMass - parent.worldCenterOfMass;
                 float reducedMass = body.mass * parent.mass / (body.mass + parent.mass);
-                Vector2 impulse = apart.normalized * Mathf.Min(MaxSplitImpulse, _separation * reducedMass);
+                Vector2 impulse = apart.normalized * Mathf.Min(MaxSplitImpulse * _bodyDensity, _separation * reducedMass);
                 body.AddForce(impulse, ForceMode2D.Impulse);
                 parent.AddForce(-impulse, ForceMode2D.Impulse);
             }

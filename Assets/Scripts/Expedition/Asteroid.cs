@@ -177,9 +177,10 @@ namespace Undergrid.Expedition
             stored.value = Value;
         }
 
-        internal void RestoreStatistics(RunArchive.Body stored, int backingGap)
+        internal void RestoreStatistics(RunArchive.Body stored, OreField field)
         {
-            _backingGap = backingGap;
+            _backingGap = field.BackingGap;
+            _density = field.BodyDensity;
             _mass = stored.mass;
             _weightedX = stored.massCenter.x * _mass;
             _weightedY = stored.massCenter.y * _mass;
@@ -245,6 +246,7 @@ namespace Undergrid.Expedition
         }
 
         private int _backingGap;
+        private float _density = 1f;
 
         internal void ApplyCut(RockCell cell, float weight)
         {
@@ -275,10 +277,11 @@ namespace Undergrid.Expedition
 
         private void SetMass()
         {
+            // В сохранении лежит масса по составу. Плотность применяется здесь, поэтому прежние рейсы получают её без пересчёта.
             Vector2 center = WeightedCenter();
-            Body.mass = (float)_mass;
+            Body.mass = (float)_mass * _density;
             Body.centerOfMass = center;
-            Body.inertia = InertiaAt(center);
+            Body.inertia = InertiaAt(center) * _density;
         }
 
         private float InertiaAt(Vector2 center) => Mathf.Max(0.001f, (float)(_moment - _mass * center.sqrMagnitude));
@@ -303,6 +306,7 @@ namespace Undergrid.Expedition
             int processed = 0;
             _mass = _moment = _weightedX = _weightedY = 0;
             _backingGap = field.BackingGap;
+            _density = field.BodyDensity;
             Value = 0;
             OreCount = 0;
             Area = 0;

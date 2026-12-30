@@ -262,8 +262,8 @@ MonoBehaviour:
   _cabinZoom: 4.2
   _turnSpeed: 115
   _shipTurnTime: 0.32
-  _towCapacity: 12
-  _reinforcedTowCapacity: 36
+  _towCapacity: 48
+  _reinforcedTowCapacity: 144
   _reinforcementPrice: 95
   _sampleReward: 210
   _towRange: 5
@@ -503,10 +503,13 @@ MonoBehaviour:
   _stonePrice: 1
   _rockMass: 1
   _oreMass: 2
+  _bodyDensity: 4
   _drift: {x: 0, y: 0.035}
   _spin: 0.8
   _separation: 0.28
-  _gravity: 0.035
+  _gravity: 0.003
+  _attractionRange: 15
+  _mutualAttraction: 0.02
   _sampleOffset: {x: -17, y: 19}
 --- !u!4 &1548414837
 Transform:

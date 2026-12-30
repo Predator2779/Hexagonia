@@ -50,7 +50,7 @@ namespace Undergrid.Expedition.Tests
                 packed.PropertyType.GetField("excavated").SetValue(data, Array.Empty<int>());
                 packed.PropertyType.GetField("mass").SetValue(data, 300f);
                 packed.SetValue(rock, data);
-                Call(rock, "RestoreStatistics", data, 1);
+                Call(rock, "RestoreStatistics", data, field);
                 ((IList)type.GetField("_bodies", Members).GetValue(field)).Add(rock);
                 Call(field, "RequireSurface", rock);
                 Call(field, "RequireSurface", rock);
