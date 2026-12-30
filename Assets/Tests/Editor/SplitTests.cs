@@ -217,6 +217,10 @@ namespace Undergrid.Tests
                 var mesh = (Mesh)Get(item.Value, "_mesh");
                 var data = new List<Vector4>();
                 mesh.GetUVs(0, data);
+                // По границам Unity решает, попал ли участок в кадр. Неверные границы делают породу невидимой.
+                var bounds = mesh.bounds;
+                Assert.Less(Vector3.Distance(mesh.vertices.Aggregate(Vector3.Min), bounds.min), 0.001f, "Участок " + item.Key);
+                Assert.Less(Vector3.Distance(mesh.vertices.Aggregate(Vector3.Max), bounds.max), 0.001f, "Участок " + item.Key);
                 var points = mesh.vertices.Select((point, i) => $"{point.x:0.00};{point.y:0.00};{data[i].x:0.0};{data[i].y:0};{data[i].z:0}").ToList();
                 points.Sort();
                 result.Add(item.Key + " " + string.Join(" ", points));

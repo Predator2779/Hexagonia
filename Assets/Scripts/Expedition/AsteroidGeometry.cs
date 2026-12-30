@@ -120,7 +120,9 @@ namespace Undergrid.Expedition
 
             private void Finish(List<int> triangles, int count)
             {
-                _mesh.SetTriangles(triangles, 0, count, 0, true);
+                _mesh.SetTriangles(triangles, 0, count, 0, false);
+                // SetVertexBufferData не обновляет границы, а по ним Unity решает, попал ли участок в кадр.
+                _mesh.RecalculateBounds();
                 Populated = true;
             }
 
