@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Создаёт посадочную площадку и показывает операции терминала у склада.</summary>
     internal sealed class StationPort

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Индекс линейного дрейфа на торе. До срока обновления корзины покрывают весь путь тела.</summary>
     internal sealed class DriftIndex<T>

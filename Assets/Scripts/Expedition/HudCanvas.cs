@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Шрифт, размер и выравнивание надписи HUD.</summary>
     internal sealed class HudStyle

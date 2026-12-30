@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     public sealed partial class OreField
     {
@@ -18,7 +18,7 @@ namespace Undergrid.Expedition
 
         private void ApplyLocalGravity()
         {
-#if UNDERGRID_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
             using var timing = ExpeditionPhaseTimings.Measure(ExpeditionPhaseTimings.Phase.Gravity);
 #elif UNITY_EDITOR || DEVELOPMENT_BUILD
             using var profile = ExpeditionProfiler.LocalGravity.Auto();

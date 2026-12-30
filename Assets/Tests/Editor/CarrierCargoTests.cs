@@ -1,7 +1,7 @@
 using NUnit.Framework;
-using Undergrid.Expedition;
+using Hexagonia.Expedition;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет границу ручной разгрузки после входа через люк.</summary>
     public sealed class CarrierCargoTests

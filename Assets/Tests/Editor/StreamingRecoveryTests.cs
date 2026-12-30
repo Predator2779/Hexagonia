@@ -5,7 +5,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Undergrid.Expedition.Tests
+namespace Hexagonia.Expedition.Tests
 {
     /// <summary>Проверяет снимок и отмену чтения на настоящих объектах поля без запуска пользовательского рейса.</summary>
     public sealed class StreamingRecoveryTests
@@ -26,7 +26,7 @@ namespace Undergrid.Expedition.Tests
             ScriptableObject material = null;
             try
             {
-                var type = Type.GetType("Undergrid.Expedition.OreField, Assembly-CSharp", true);
+                var type = Type.GetType("Hexagonia.Expedition.OreField, Assembly-CSharp", true);
                 var field = root.AddComponent(type);
                 var world = type.GetField("_world", Members);
                 world.SetValue(field, Activator.CreateInstance(world.FieldType));
@@ -34,7 +34,7 @@ namespace Undergrid.Expedition.Tests
                 material = ScriptableObject.CreateInstance(rockField.FieldType);
                 rockField.SetValue(field, material);
 
-                var rockType = type.Assembly.GetType("Undergrid.Expedition.Asteroid", true);
+                var rockType = type.Assembly.GetType("Hexagonia.Expedition.Asteroid", true);
                 var rock = body.AddComponent(rockType);
                 var layout = rockType.GetProperty("Layout", Members);
                 layout.SetValue(rock, Activator.CreateInstance(layout.PropertyType, Members, null,

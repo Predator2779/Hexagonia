@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Показывает направление инструмента, свободную руду и отклик на действия в рейсе.</summary>
     internal sealed partial class FlightEffects

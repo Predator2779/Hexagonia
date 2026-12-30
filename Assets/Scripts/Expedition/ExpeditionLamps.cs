@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Направляет свет перевозчика вперёд и свет шлема к точке прицеливания.</summary>
     internal sealed class ExpeditionLamps

@@ -7,13 +7,13 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace Undergrid.Expedition.Tests
+namespace Hexagonia.Expedition.Tests
 {
     /// <summary>Сверяет выпуклые формы Box2D и область опоры на зубчатой границе.</summary>
     public sealed class ContactOutlineTests
     {
         private const BindingFlags Members = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-        private static Type Find(string type) => Type.GetType("Undergrid.Expedition." + type + ", Assembly-CSharp", true);
+        private static Type Find(string type) => Type.GetType("Hexagonia.Expedition." + type + ", Assembly-CSharp", true);
 
         private static Vector2[] Outline() => Outline(160, 10, 0.15f);
 

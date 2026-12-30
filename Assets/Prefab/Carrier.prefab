@@ -166,7 +166,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7aefaed6257f45a44bf972d0c1d450b9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Undergrid.Expedition.CarrierThrusters
+  m_EditorClassIdentifier: Assembly-CSharp::Hexagonia.Expedition.CarrierThrusters
   _nozzles: {fileID: 6066588056907689787}
   _rear: {fileID: 6683307335853186788}
   _front: {fileID: 3601327255712697715}

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>
     /// Считает смещение камеры от ударов. Величины заданы в долях половины высоты экрана,

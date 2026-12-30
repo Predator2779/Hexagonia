@@ -4,7 +4,7 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Находит основную связную породу в плотной сетке с пустой каймой. Один байт хранит шесть рёбер и признак заполнения.</summary>
     internal sealed class HexTopology : IDisposable

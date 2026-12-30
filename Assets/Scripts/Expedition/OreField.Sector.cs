@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Grid;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     internal enum CelestialKind { Asteroid, Crystalloid, Metalloid, Planetoid, AlienBase }
 

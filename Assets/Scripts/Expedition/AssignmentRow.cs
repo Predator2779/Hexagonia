@@ -1,6 +1,6 @@
 using System;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Описывает строку задания и доступное действие в текущем меню.</summary>
     internal readonly struct AssignmentRow

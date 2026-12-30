@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Ограничивает расстояние до точки захвата и показывает провисание троса.</summary>
     internal sealed class TowCable

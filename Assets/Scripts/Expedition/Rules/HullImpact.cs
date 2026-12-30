@@ -1,6 +1,6 @@
 using System;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Считает урон корпусу от скорости удара и массы препятствия.</summary>
     public static class HullImpact

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Находит связанные по рёбрам части гексагональной сетки в осевых координатах.</summary>
     public static class HexConnectivity

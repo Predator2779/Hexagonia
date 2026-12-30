@@ -1,7 +1,7 @@
 using NUnit.Framework;
-using Undergrid.Expedition;
+using Hexagonia.Expedition;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет границы между добычей, перегрузкой и продажей.</summary>
     public class SortieTests

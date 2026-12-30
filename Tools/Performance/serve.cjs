@@ -12,7 +12,7 @@ const port = Number(process.argv[3] ?? 18176);
 const capture = readFileSync(path.join(__dirname, "capture.js"));
 const html = readFileSync(path.join(root, "index.html"), "utf8");
 if (!/<\/head>/i.test(html)) throw new Error("The local WebGL template has no closing head tag.");
-const page = html.replace(/<\/head>/i, '<script src="/undergrid-perf.js"></script></head>');
+const page = html.replace(/<\/head>/i, '<script src="/hexagonia-perf.js"></script></head>');
 const types = new Map([
   [".js", "text/javascript"], [".json", "application/json"],
   [".wasm", "application/wasm"], [".html", "text/html; charset=utf-8"],
@@ -22,7 +22,7 @@ const types = new Map([
 const server = http.createServer((request, response) => {
   try {
     const url = new URL(request.url, "http://127.0.0.1");
-    if (url.pathname === "/undergrid-perf.js") {
+    if (url.pathname === "/hexagonia-perf.js") {
       response.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" }).end(capture);
       return;
     }

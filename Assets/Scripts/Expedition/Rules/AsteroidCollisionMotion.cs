@@ -1,4 +1,4 @@
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Определяет необходимость непрерывного столкновения по скорости сближения двух поверхностей.</summary>
     public static class AsteroidCollisionMotion

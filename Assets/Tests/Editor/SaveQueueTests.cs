@@ -7,7 +7,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace Undergrid.Expedition.Tests
+namespace Hexagonia.Expedition.Tests
 {
     /// <summary>Проверяет очередь сохранений во временной папке, не трогая сохранение игрока.</summary>
     public sealed class SaveQueueTests
@@ -34,7 +34,7 @@ namespace Undergrid.Expedition.Tests
         [SetUp]
         public void SetUp()
         {
-            _folder = Path.Combine(Path.GetTempPath(), "undergrid-tests-" + Guid.NewGuid().ToString("N"));
+            _folder = Path.Combine(Path.GetTempPath(), "hexagonia-tests-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_folder);
             _path = Path.Combine(_folder, "run.gz");
             _queue = Activator.CreateInstance(Find("SaveQueue"), true);
@@ -130,7 +130,7 @@ namespace Undergrid.Expedition.Tests
 
         // RunArchive находится в Assembly-CSharp, которая недоступна через ссылку asmdef тестов.
         private static Type Find(string name) =>
-            Type.GetType($"Undergrid.Expedition.RunArchive+{name}, Assembly-CSharp", true);
+            Type.GetType($"Hexagonia.Expedition.RunArchive+{name}, Assembly-CSharp", true);
 
         private object Writing => _queue.GetType().GetField("_writing", Members).GetValue(_queue);
         private bool Busy => (bool)_queue.GetType().GetProperty("Busy", Members).GetValue(_queue);

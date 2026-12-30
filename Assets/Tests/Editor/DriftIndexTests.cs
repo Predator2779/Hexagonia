@@ -4,7 +4,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace Undergrid.Expedition.Tests
+namespace Hexagonia.Expedition.Tests
 {
     /// <summary>Сверяет выдачу на торе с независимым полным перебором при движении и изменении тел.</summary>
     public sealed class DriftIndexTests
@@ -13,7 +13,7 @@ namespace Undergrid.Expedition.Tests
         public void WrappedQueriesMatchExhaustiveSearch()
         {
             const float edge = 256;
-            var type = Type.GetType("Undergrid.Expedition.DriftIndex`1, Assembly-CSharp", true).MakeGenericType(typeof(int));
+            var type = Type.GetType("Hexagonia.Expedition.DriftIndex`1, Assembly-CSharp", true).MakeGenericType(typeof(int));
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             var grid = Activator.CreateInstance(type, flags, null, new object[] { edge }, null);
             var bodies = new Dictionary<int, (Vector2 point, Vector2 velocity, float radius, float start)>();

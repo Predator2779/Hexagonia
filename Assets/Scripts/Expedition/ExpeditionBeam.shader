@@ -1,4 +1,4 @@
-Shader "Undergrid/Expedition Beam"
+Shader "Hexagonia/Expedition Beam"
 {
     SubShader
     {

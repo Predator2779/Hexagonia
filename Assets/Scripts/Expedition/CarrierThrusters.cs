@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Управляет соплами перевозчика по фактической тяге и скорости поворота.</summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(SpriteRenderer))]

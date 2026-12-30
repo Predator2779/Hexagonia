@@ -1,9 +1,9 @@
-#if UNDERGRID_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
 using System;
 using System.Diagnostics;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Суммирует длительности фаз главного потока диагностического WebGL-билда.</summary>
     internal static class ExpeditionPhaseTimings

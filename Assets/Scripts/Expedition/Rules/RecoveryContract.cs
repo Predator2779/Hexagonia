@@ -1,6 +1,6 @@
 using System;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Хранит уровни навыков и оборудования и проводит приёмку тяжёлого образца.</summary>
     public sealed class RecoveryContract

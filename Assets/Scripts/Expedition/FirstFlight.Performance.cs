@@ -1,8 +1,8 @@
-#if UNITY_WEBGL && !UNITY_EDITOR && UNDERGRID_PERFORMANCE
+#if UNITY_WEBGL && !UNITY_EDITOR && HEXAGONIA_PERFORMANCE
 using System.Runtime.InteropServices;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Передаёт состояние рейса локальному браузерному стенду в диагностической сборке.</summary>
     public sealed partial class FirstFlight
@@ -48,7 +48,7 @@ namespace Undergrid.Expedition
         }
 
         [DllImport("__Internal")]
-        private static extern void UndergridPerformanceFrame(int frame, float gameTime, float x, float y,
+        private static extern void HexagoniaPerformanceFrame(int frame, float gameTime, float x, float y,
             float speed, float halfHeight, float fuel, int allBodies, int activeBodies, int fixedSteps,
             int boost, int parked, float sectorRadius, double streamMs, double stepMs, double immediateMs,
             int queueSize, int ageFrames, int searches, double indexedMs, double scanMs, int misses,
@@ -59,7 +59,7 @@ namespace Undergrid.Expedition
         {
             SampleResources();
             Vector2 position = Pilot.position;
-            UndergridPerformanceFrame(Time.frameCount, Time.time, position.x, position.y,
+            HexagoniaPerformanceFrame(Time.frameCount, Time.time, position.x, position.y,
                 Pilot.linearVelocity.magnitude, _camera.orthographicSize, Fuel, _field.BodyCount,
                 _field.ActiveBodies.Count, _performanceFixedSteps, _boost ? 1 : 0, _parking.HoldsShip ? 1 : 0,
                 _field.SectorRadius,
@@ -70,14 +70,14 @@ namespace Undergrid.Expedition
                 _managed, _collections, _physicsCost.Valid && _physicsCost.Count > 0 ? _physicsCost.LastValue : -1,
                 _allocations.Valid && _allocations.Count > 0 ? _allocations.LastValue : -1, _reducedCount, _shapeCount);
             _performanceFixedSteps = 0;
-#if UNDERGRID_PHASE_TIMINGS
+#if HEXAGONIA_PHASE_TIMINGS
             ReportPhaseTimings();
 #endif
         }
 
-#if UNDERGRID_PHASE_TIMINGS
+#if HEXAGONIA_PHASE_TIMINGS
         [DllImport("__Internal")]
-        private static extern void UndergridPerformancePhases(int frame, double interest, double regions,
+        private static extern void HexagoniaPerformancePhases(int frame, double interest, double regions,
             double selectDeposit, double planRegion, double generate, double pack, double unpack, double preload,
             double immediateSections, double pendingSections, double gravity, double split, double save, double restore, int gcCollections);
 
@@ -87,7 +87,7 @@ namespace Undergrid.Expedition
         {
             // Остальные LateUpdate могут идти после FirstFlight, поэтому передаём предыдущий кадр целиком.
             int frame = Time.frameCount - 1;
-            UndergridPerformancePhases(frame,
+            HexagoniaPerformancePhases(frame,
                 ExpeditionPhaseTimings.Milliseconds(frame, ExpeditionPhaseTimings.Phase.Interest),
                 ExpeditionPhaseTimings.Milliseconds(frame, ExpeditionPhaseTimings.Phase.Regions),
                 ExpeditionPhaseTimings.Milliseconds(frame, ExpeditionPhaseTimings.Phase.SelectDeposit),

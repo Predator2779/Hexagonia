@@ -3,7 +3,7 @@ using Grid;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Строит общую сетку и физический контур по данным одного астероида.</summary>
     internal sealed partial class AsteroidGeometry

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Показывает параметры скафандра и корабля, задания и навигационные метки у краёв экрана.</summary>
     [RequireComponent(typeof(FirstFlight))]

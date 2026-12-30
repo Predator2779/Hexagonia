@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Состояние блока под инструментом в координатах тела.</summary>
     internal readonly struct ToolMark

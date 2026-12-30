@@ -1,6 +1,6 @@
-# Undergrid-Prototype
+# Hexagonia
 
-Undergrid — 2D-игра про космического старателя. Станция хранит руду и принимает фрагменты на переработку.
+Hexagonia — 2D-игра про космического старателя. Станция хранит руду и принимает фрагменты на переработку.
 
 В новом секторе обычные астероиды бывают плотными или с проходимыми ветвящимися тоннелями. Кристаллоиды узнаются по ярусной укладке и богатым кристаллическим жилам, редкие металлоиды — по равномерной сетке и металлическому составу. У крупных шестиугольных планетоидов богатство породы нарастает к центру. В поясе также встречается замаскированное тело с каменной оболочкой и металлическими комнатами внутри. Большинство объектов — мелкие обломки первых трёх типов.
 
@@ -15,14 +15,14 @@ Undergrid — 2D-игра про космического старателя. С
 Соберите игру в Unity 6000.3.30f1 через **File → Build Profiles → Web → Build**. Затем из корня проекта передайте скрипту папку, в которой Unity создала `index.html`.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Tools\Publish-WebGL.ps1 -BuildPath 'C:\Builds\Undergrid-WebGL'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Tools\Publish-WebGL.ps1 -BuildPath 'C:\Builds\Hexagonia-WebGL'
 ```
 
 Скрипт отправит готовую сборку в ветку `gh-pages`. GitHub Pages автоматически опубликует её по [постоянному адресу демо](https://predator2779.github.io/Undergrid-Prototype/). Ход публикации виден в [GitHub Actions](https://github.com/Predator2779/Undergrid-Prototype/actions). Чтобы загрузить новую версию, обновите страницу после завершения публикации. Сохранение привязано к адресу демо.
 
 Для локальной проверки добавьте **Web Build Support** к Unity 6000.3.30f1 в Unity Hub. В Unity выберите **File → Build Profiles → Web → Switch Platform → Build And Run**.
 
-Если на Windows Unity Linker выдаёт `Illegal byte sequence` при сборке, используйте копию проекта в папке с латинским путём, например `C:\Work\Undergrid-Prototype`. [Описание сбоя Rider](https://rider-support.jetbrains.com/hc/en-us/community/posts/15611036865042-UNITY-BUG-BECAUSE-OF-RIDER-String-conversion-error-Illegal-byte-sequence-encounted-in-the-input)
+Если на Windows Unity Linker выдаёт `Illegal byte sequence` при сборке, используйте копию проекта в папке с латинским путём, например `C:\Work\Hexagonia`. [Описание сбоя Rider](https://rider-support.jetbrains.com/hc/en-us/community/posts/15611036865042-UNITY-BUG-BECAUSE-OF-RIDER-String-conversion-error-Illegal-byte-sequence-encounted-in-the-input)
 
 ## Первый рейс
 

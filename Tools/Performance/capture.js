@@ -74,7 +74,7 @@
   }
 
   // Сигнал пришёл из LateUpdate Expedition. RAF сам по себе не подтверждает работу игры.
-  window.undergridPerformanceFrame = function (frame, gameSeconds, x, y, speed, zoom, fuel,
+  window.hexagoniaPerformanceFrame = function (frame, gameSeconds, x, y, speed, zoom, fuel,
     allBodies, activeBodies, fixedSteps, boost, parked, sectorRadius, wasmReservedBytes, streamMs, stepMs, immediateMs, queueSize, ageFrames, searches, indexedMs, scanMs, misses, examined, candidates, live, visible, ccd, contacts, poolHits, managed, collections, physicsNs, allocBytes, reduced, shapes) {
     const run = capture;
     if (!run || run.startedAt === undefined || run.finished !== undefined) return;
@@ -124,7 +124,7 @@
     samples[offset + 36] = shapes ?? -1;
   };
 
-  window.undergridPerformancePhases = function (frame) {
+  window.hexagoniaPerformancePhases = function (frame) {
     const run = capture;
     if (!run?.phases || run.startedAt === undefined || run.finished !== undefined) return;
     if (run.phaseCount === capacity) {
@@ -249,11 +249,11 @@
     const file = URL.createObjectURL(new Blob([JSON.stringify(result)], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = file;
-    link.download = "undergrid-" + result.scenario + "-" + result.timestamp.replace(/[:.]/g, "-") + ".json";
+    link.download = "hexagonia-" + result.scenario + "-" + result.timestamp.replace(/[:.]/g, "-") + ".json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(file), 1000);
     return { displayFrames: result.displayFrames, game: result.game, issues: result.issues };
   }
 
-  window.undergridPerformance = { start, report, download, mark: label => recordEvent("mark", String(label)) };
+  window.hexagoniaPerformance = { start, report, download, mark: label => recordEvent("mark", String(label)) };
 })();

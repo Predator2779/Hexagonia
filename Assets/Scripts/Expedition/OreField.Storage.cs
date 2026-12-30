@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Хранит далёкие тела без компонентов Unity. Геология опубликованной записи неизменяема.</summary>
     public sealed partial class OreField

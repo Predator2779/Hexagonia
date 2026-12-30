@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Grid;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     public sealed partial class OreField
     {

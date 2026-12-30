@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Собирает короткие звуки из тона, шума и звона при загрузке рейса.</summary>
     internal static class SoundSynth

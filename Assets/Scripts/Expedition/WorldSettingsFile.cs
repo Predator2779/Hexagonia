@@ -2,12 +2,13 @@ using System;
 using System.IO;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Хранит параметры генерации отдельным переносимым JSON-файлом.</summary>
     internal static class WorldSettingsFile
     {
         private const int Version = 1;
+        // Имя файла осталось от прежнего названия игры, иначе старые настройки не найдутся.
         internal static string PathName => Path.Combine(Application.persistentDataPath, "undergrid-world-settings.json");
 
         [Serializable]
@@ -29,7 +30,7 @@ namespace Undergrid.Expedition
         {
             var preset = JsonUtility.FromJson<Preset>(File.ReadAllText(PathName));
             if (preset == null || preset.version != Version || preset.options == null || !preset.options.Streamed)
-                throw new InvalidDataException("Формат настроек Undergrid не распознан.");
+                throw new InvalidDataException("Формат настроек Hexagonia не распознан.");
             return preset.options.Normalized();
         }
     }

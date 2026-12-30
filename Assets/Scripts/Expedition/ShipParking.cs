@@ -1,7 +1,7 @@
 using DG.Tweening;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Плавно сближает корабль с опорой и удерживает его в её локальных координатах.</summary>
     internal sealed class ShipParking

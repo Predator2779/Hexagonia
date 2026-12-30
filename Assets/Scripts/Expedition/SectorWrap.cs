@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Выбирает ближайшее отображение точки на зацикленной по двум осям карте.</summary>
     internal static class SectorWrap

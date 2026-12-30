@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     public sealed partial class OreField
     {
@@ -195,7 +195,7 @@ namespace Undergrid.Expedition
 
         private void SelectDeposit()
         {
-#if UNDERGRID_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
             using var timing = ExpeditionPhaseTimings.Measure(ExpeditionPhaseTimings.Phase.SelectDeposit);
 #elif UNITY_EDITOR || DEVELOPMENT_BUILD
             using var profile = ExpeditionProfiler.SelectDeposit.Auto();
@@ -222,7 +222,7 @@ namespace Undergrid.Expedition
 
         internal void PumpRegions()
         {
-#if UNDERGRID_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
             using var timing = ExpeditionPhaseTimings.Measure(ExpeditionPhaseTimings.Phase.Regions);
 #elif UNITY_EDITOR || DEVELOPMENT_BUILD
             using var profile = ExpeditionProfiler.PumpRegions.Auto();
@@ -236,7 +236,7 @@ namespace Undergrid.Expedition
             if (_generation != null)
             {
                 bool hasGenerationWork;
-#if UNDERGRID_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
                 using (ExpeditionPhaseTimings.Measure(ExpeditionPhaseTimings.Phase.Generate))
 #elif UNITY_EDITOR || DEVELOPMENT_BUILD
                 using (ExpeditionProfiler.GenerateGeologyStep.Auto())
@@ -270,7 +270,7 @@ namespace Undergrid.Expedition
             }
 
             bool hasRegionWork;
-#if UNDERGRID_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
             using (ExpeditionPhaseTimings.Measure(ExpeditionPhaseTimings.Phase.PlanRegion))
 #elif UNITY_EDITOR || DEVELOPMENT_BUILD
             using (ExpeditionProfiler.PlanRegionStep.Auto())

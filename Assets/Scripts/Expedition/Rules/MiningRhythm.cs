@@ -1,6 +1,6 @@
 using System;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>
     /// Делит добычу блока на удары. Замах копится и между блоками, поэтому первый удар после паузы наносится сразу,

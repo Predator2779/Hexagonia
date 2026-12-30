@@ -1,7 +1,7 @@
 using NUnit.Framework;
-using Undergrid.Expedition;
+using Hexagonia.Expedition;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет зависимость урона корпусу от скорости и массы препятствия.</summary>
     public sealed class HullImpactTests

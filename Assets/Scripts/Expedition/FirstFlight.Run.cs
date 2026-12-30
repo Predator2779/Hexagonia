@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     public sealed partial class FirstFlight
     {
@@ -87,7 +87,7 @@ namespace Undergrid.Expedition
 
         private RunArchive.PendingSave CaptureRun()
         {
-#if UNDERGRID_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
             using var timing = ExpeditionPhaseTimings.Measure(ExpeditionPhaseTimings.Phase.Save);
 #elif UNITY_EDITOR || DEVELOPMENT_BUILD
             using var profile = ExpeditionProfiler.Save.Auto();
@@ -136,7 +136,7 @@ namespace Undergrid.Expedition
 
         private void RestoreRun(RunArchive.Snapshot saved)
         {
-#if UNDERGRID_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
             using var timing = ExpeditionPhaseTimings.Measure(ExpeditionPhaseTimings.Phase.Restore);
 #elif UNITY_EDITOR || DEVELOPMENT_BUILD
             using var profile = ExpeditionProfiler.Restore.Auto();

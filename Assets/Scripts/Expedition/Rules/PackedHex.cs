@@ -1,6 +1,6 @@
 using System;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Кодирует положение и состав блока в одном числе без округления диаметра, который хранится отдельно.</summary>
     public static class PackedHex

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Физика одной связной группы. Гексы хранятся как данные, участки поверхности разделяют один Rigidbody2D.</summary>
     [RequireComponent(typeof(Rigidbody2D))]

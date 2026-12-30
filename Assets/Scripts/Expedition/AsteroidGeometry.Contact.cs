@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Переключает только физический контур обычного тела. Сетка и поверхность для посадки остаются исходными.</summary>
     internal sealed partial class AsteroidGeometry

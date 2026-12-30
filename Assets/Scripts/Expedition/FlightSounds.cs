@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Проигрывает короткие синтезированные звуки рейса и учитывает громкость эффектов.</summary>
     internal sealed class FlightSounds

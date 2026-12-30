@@ -1,4 +1,4 @@
-Shader "Undergrid/Sector Sky"
+Shader "Hexagonia/Sector Sky"
 {
     SubShader
     {

@@ -35,7 +35,7 @@ $repo = @('-C', $repositoryPath)
 $remote = Invoke-Git @repo remote get-url origin
 $previous = Invoke-Git @repo ls-remote --heads origin $branchRef
 $temporaryRoot = (Get-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'Temp')).FullName
-$publishPath = Join-Path $temporaryRoot ('undergrid-pages-' + [guid]::NewGuid().ToString('N'))
+$publishPath = Join-Path $temporaryRoot ('hexagonia-pages-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $publishPath | Out-Null
 try {
     $publish = @('-C', $publishPath)
@@ -66,7 +66,7 @@ try {
 
     $authorName = Invoke-Git @repo config user.name
     $authorEmail = Invoke-Git @repo config user.email
-    Invoke-Git @publish -c "user.name=$authorName" -c "user.email=$authorEmail" commit -m 'Publish Undergrid WebGL'
+    Invoke-Git @publish -c "user.name=$authorName" -c "user.email=$authorEmail" commit -m 'Publish Hexagonia WebGL'
     Invoke-Git @publish push origin "HEAD:$branchRef"
     Write-Output 'Build uploaded. GitHub Pages will deploy it automatically.'
 }

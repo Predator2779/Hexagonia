@@ -7,7 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет данные, которые оболочка астероида передаёт видеокарте.</summary>
     public sealed class AsteroidShellTests
@@ -30,7 +30,7 @@ namespace Undergrid.Tests
         public void MeshReadsVertexFieldsInTheirOrder()
         {
             const BindingFlags members = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic;
-            var job = Type.GetType("Undergrid.Expedition.HexMeshJob, Assembly-CSharp", true);
+            var job = Type.GetType("Hexagonia.Expedition.HexMeshJob, Assembly-CSharp", true);
             var type = job.GetNestedType("Vertex", members);
             var layout = (VertexAttributeDescriptor[])job.GetField("VertexLayout", members).GetValue(null);
             var expected = new Dictionary<string, object>

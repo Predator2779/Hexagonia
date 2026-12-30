@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Описывает одну разновидность груза в ранце, трюме или складском остатке.</summary>
     public readonly struct CargoKind : IEquatable<CargoKind>

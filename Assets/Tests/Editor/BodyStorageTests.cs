@@ -6,13 +6,13 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace Undergrid.Expedition.Tests
+namespace Hexagonia.Expedition.Tests
 {
     /// <summary>Проверяет движение, неизменяемость снимка и возврат ресурсов при смене представления.</summary>
     public sealed class BodyStorageTests
     {
         private const BindingFlags Members = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-        private static Type Find(string name) => Type.GetType("Undergrid.Expedition." + name + ", Assembly-CSharp", true);
+        private static Type Find(string name) => Type.GetType("Hexagonia.Expedition." + name + ", Assembly-CSharp", true);
         private static object Call(object obj, string method, params object[] args) =>
             obj.GetType().GetMethod(method, Members).Invoke(obj, args);
 

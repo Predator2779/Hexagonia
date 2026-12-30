@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Показывает полноэкранный терминал станции и применяет операции к грузовым отсекам.</summary>
     internal sealed class StationMenu

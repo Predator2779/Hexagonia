@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Запускает стартовый экран в собственной сцене, без генерации игрового мира.</summary>
     public sealed class MainMenu : MonoBehaviour

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Показывает страницы стартового экрана или меню паузы на Canvas.</summary>
     internal sealed class RunMenu
@@ -15,6 +15,7 @@ namespace Undergrid.Expedition
         private static readonly Color Muted = new(0.15f, 0.23f, 0.30f);
         private static readonly Color Accent = new(0.42f, 0.94f, 0.78f);
         private static readonly Color TextColor = new(0.91f, 0.95f, 0.97f);
+        // Ключи настроек остались от прежнего названия игры, чтобы выбор игрока не сбросился.
         internal static float Music { get; private set; } = PlayerPrefs.GetFloat("undergrid.music", 0.30f);
         internal static float Effects { get; private set; } = PlayerPrefs.GetFloat("undergrid.effects", 0.75f);
 
@@ -142,7 +143,7 @@ namespace Undergrid.Expedition
             layout.childControlHeight = true;
             layout.childForceExpandHeight = false;
             layout.childForceExpandWidth = true;
-            Label("Undergrid", 34, Accent, 52);
+            Label("Hexagonia", 34, Accent, 52);
 
             if (RunArchive.Launching)
             {

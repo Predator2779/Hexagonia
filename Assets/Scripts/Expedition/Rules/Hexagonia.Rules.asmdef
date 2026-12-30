@@ -1,0 +1,5 @@
+{
+    "name": "Hexagonia.Rules",
+    "rootNamespace": "Hexagonia.Expedition",
+    "noEngineReferences": true
+}

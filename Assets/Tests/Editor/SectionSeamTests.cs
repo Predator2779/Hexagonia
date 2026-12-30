@@ -5,7 +5,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет контуры участков крупного астероида после спрямления внутренних швов.</summary>
     public sealed class SectionSeamTests
@@ -13,8 +13,8 @@ namespace Undergrid.Tests
         private const BindingFlags Members = BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         private const float Pitch = 0.4f;
         private const float HexArea = 0.64951905f * Pitch * Pitch;
-        private static readonly Type Geometry = Type.GetType("Undergrid.Expedition.AsteroidGeometry, Assembly-CSharp", true);
-        private static readonly Type LayoutType = Type.GetType("Undergrid.Expedition.HexLayout, Assembly-CSharp", true);
+        private static readonly Type Geometry = Type.GetType("Hexagonia.Expedition.AsteroidGeometry, Assembly-CSharp", true);
+        private static readonly Type LayoutType = Type.GetType("Hexagonia.Expedition.HexLayout, Assembly-CSharp", true);
         private readonly object _layout = Activator.CreateInstance(LayoutType, Members, null, new object[] { Pitch, 0, 0f, 0f, 0f }, null);
 
         [TestCase(3.2f)]

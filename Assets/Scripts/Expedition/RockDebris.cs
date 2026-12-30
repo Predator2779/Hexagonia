@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Показывает осколки и пыль породы. В невесомости они медленно расходятся и гаснут, не участвуя в физике.</summary>
     internal sealed class RockDebris

@@ -4,7 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет, что плотность утяжеляет тело в физике, но не меняет массу в сохранении.</summary>
     public sealed class AsteroidMassTests
@@ -20,9 +20,9 @@ namespace Undergrid.Tests
             fieldRoot.SetActive(false);
             try
             {
-                var fieldType = Type.GetType("Undergrid.Expedition.OreField, Assembly-CSharp", true);
-                var rockType = fieldType.Assembly.GetType("Undergrid.Expedition.Asteroid", true);
-                var storedType = fieldType.Assembly.GetType("Undergrid.Expedition.RunArchive+Body", true);
+                var fieldType = Type.GetType("Hexagonia.Expedition.OreField, Assembly-CSharp", true);
+                var rockType = fieldType.Assembly.GetType("Hexagonia.Expedition.Asteroid", true);
+                var storedType = fieldType.Assembly.GetType("Hexagonia.Expedition.RunArchive+Body", true);
                 var field = fieldRoot.AddComponent(fieldType);
                 fieldType.GetField("_bodyDensity", Members).SetValue(field, Density);
                 var asteroid = rock.AddComponent(rockType);

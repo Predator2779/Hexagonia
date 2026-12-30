@@ -5,7 +5,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "capture.js"), "utf8");
-const bridge = fs.readFileSync(path.join(__dirname, "../../Assets/Plugins/WebGL/UndergridPerformance.jslib"), "utf8");
+const bridge = fs.readFileSync(path.join(__dirname, "../../Assets/Plugins/WebGL/HexagoniaPerformance.jslib"), "utf8");
 
 function setup() {
   let now = 0;
@@ -26,15 +26,15 @@ function setup() {
   vm.runInContext(source, context);
   vm.runInContext(bridge, context);
   return {
-    capture: window.undergridPerformance,
-    phase: (...values) => LibraryManager.library.UndergridPerformancePhases(...values),
+    capture: window.hexagoniaPerformance,
+    phase: (...values) => LibraryManager.library.HexagoniaPerformancePhases(...values),
     focus: value => { focused = value; },
     raf: timestamp => {
       now = timestamp;
       callback(timestamp);
     },
     sample: (frame, gameSeconds, x) =>
-      LibraryManager.library.UndergridPerformanceFrame(frame, gameSeconds, x, 0, 3, 20, 97, 10, 2, 1, 0, 0, 640)
+      LibraryManager.library.HexagoniaPerformanceFrame(frame, gameSeconds, x, 0, 3, 20, 97, 10, 2, 1, 0, 0, 640)
   };
 }
 

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Предоставляет встроенные в сборку шрифты интерфейса с кириллицей.</summary>
     internal static class InterfaceFont

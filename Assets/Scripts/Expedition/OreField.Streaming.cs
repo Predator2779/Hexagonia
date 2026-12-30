@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Распределяет работу стриминга между кадрами одного мира.</summary>
     public sealed partial class OreField
@@ -31,7 +31,7 @@ namespace Undergrid.Expedition
         private float _previousScale;
         internal bool WaitingForSurface => _waitingForSurface;
 
-#if UNDERGRID_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
         internal double PreviousStreamMs { get; private set; }
         internal double PreviousStepMs { get; private set; }
         internal double PreviousImmediateMs { get; private set; }
@@ -56,7 +56,7 @@ namespace Undergrid.Expedition
             int frame = Time.frameCount;
             if (frame != _streamFrame)
             {
-#if UNDERGRID_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
                 RecordStreaming(frame);
 #endif
                 _streamFrame = frame;

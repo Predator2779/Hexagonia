@@ -4,12 +4,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
-using Undergrid.Expedition;
+using Hexagonia.Expedition;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет, что частичное обновление после раскола совпадает с полной перестройкой тела.</summary>
     public sealed class SplitTests
@@ -26,11 +26,11 @@ namespace Undergrid.Tests
             var root = new GameObject("Isolated split field");
             root.SetActive(false);
             var materials = new List<ScriptableObject>();
-            var pending = Type.GetType("Undergrid.Expedition.RunArchive, Assembly-CSharp", true)
+            var pending = Type.GetType("Hexagonia.Expedition.RunArchive, Assembly-CSharp", true)
                 .GetField("_pending", BindingFlags.Static | BindingFlags.NonPublic);
             try
             {
-                var fieldType = Type.GetType("Undergrid.Expedition.OreField, Assembly-CSharp", true);
+                var fieldType = Type.GetType("Hexagonia.Expedition.OreField, Assembly-CSharp", true);
                 var field = root.AddComponent(fieldType);
                 ((Behaviour)field).enabled = false;
                 foreach (string name in new[] { "_rock", "_ore", "_silver", "_amethyst", "_iron", "_coal", "_gold", "_platinum", "_crystal" })

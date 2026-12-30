@@ -1,7 +1,7 @@
 using DG.Tweening;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Хранит положение старателя на палубе и переключает обшивку на боковой разрез.</summary>
     internal sealed class CarrierInterior

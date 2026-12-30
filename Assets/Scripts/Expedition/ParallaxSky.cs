@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Показывает непрерывное звёздное поле в мировых координатах за пределами сектора.</summary>
     internal sealed class ParallaxSky

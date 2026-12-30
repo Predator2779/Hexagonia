@@ -1,6 +1,6 @@
 {
-    "name": "Undergrid.Tests",
-    "references": ["Undergrid.Rules", "UnityEngine.UI"],
+    "name": "Hexagonia.Tests",
+    "references": ["Hexagonia.Rules", "UnityEngine.UI"],
     "includePlatforms": ["Editor"],
     "optionalUnityReferences": ["TestAssemblies"]
 }

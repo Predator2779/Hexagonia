@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Проверяет дальние обходы вокруг тоннеля. Один бит соответствует одному опорному слоту блока 8 × 8.</summary>
     public sealed class ChunkConnectivity

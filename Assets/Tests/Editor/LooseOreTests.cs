@@ -3,12 +3,12 @@ using System.Collections;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
-using Undergrid.Expedition;
+using Hexagonia.Expedition;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет, с чем сталкиваются куски добытой руды.</summary>
     public sealed class LooseOreTests
@@ -30,7 +30,7 @@ namespace Undergrid.Tests
             {
                 miner.transform.position = Vector2.up * 20;
                 rock.transform.localScale = new Vector3(10, 1, 1);
-                var type = Type.GetType("Undergrid.Expedition.FlightEffects, Assembly-CSharp", true);
+                var type = Type.GetType("Hexagonia.Expedition.FlightEffects, Assembly-CSharp", true);
                 var effects = Activator.CreateInstance(type, Members, null,
                     new object[] { root.transform, miner.GetComponent<Rigidbody2D>(), null }, null);
                 var drop = type.GetMethod("Drop", Members);

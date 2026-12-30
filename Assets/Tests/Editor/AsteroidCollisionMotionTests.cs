@@ -4,7 +4,7 @@ using UnityEngine.TestTools;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Undergrid.Expedition.Tests
+namespace Hexagonia.Expedition.Tests
 {
     public sealed class AsteroidCollisionMotionTests
     {

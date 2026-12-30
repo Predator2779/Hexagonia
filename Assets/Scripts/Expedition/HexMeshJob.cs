@@ -5,7 +5,7 @@ using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Разворачивает компактные описания гексов в независимые вершины без обращения к объектам сцены.</summary>
     [BurstCompile]

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Подвижные и ещё не упакованные тела проверяются напрямую, остальные дрейфуют в индексе.</summary>
     public sealed partial class OreField
@@ -48,7 +48,7 @@ namespace Undergrid.Expedition
 
         private void FindCandidates(float now, float preload)
         {
-#if UNDERGRID_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
 #endif
             _candidates.Clear();
@@ -75,7 +75,7 @@ namespace Undergrid.Expedition
             WakeIncoming(now);
             IncludeSupport(_collisionSupport);
             IncludeSupport(_collisionTow);
-#if UNDERGRID_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
             CheckSearch(started, now, reach);
 #endif
         }
@@ -86,7 +86,7 @@ namespace Undergrid.Expedition
                 _candidates.Add(rock);
         }
 
-#if UNDERGRID_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
         private long _auditTicks;
         internal int Searches, Misses, Examined, Candidates;
         internal double IndexedMs, ScanMs;
@@ -95,7 +95,7 @@ namespace Undergrid.Expedition
         private void CheckSearch(long started, float now, float reach)
         {
             long begin = System.Diagnostics.Stopwatch.GetTimestamp();
-            #if UNDERGRID_SEARCH_AUDIT
+            #if HEXAGONIA_SEARCH_AUDIT
             foreach (var rock in _bodies)
             {
                 Vector2 point = rock.gameObject.activeSelf ? rock.Body.position : rock.DormantPosition(now);

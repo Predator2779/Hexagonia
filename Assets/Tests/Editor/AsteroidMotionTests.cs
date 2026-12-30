@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет, что астероид на экране движется так же плавно, как корабль и старатель.</summary>
     public sealed class AsteroidMotionTests
@@ -25,7 +25,7 @@ namespace Undergrid.Tests
             {
                 var carrier = ship.GetComponent<Rigidbody2D>();
                 carrier.interpolation = RigidbodyInterpolation2D.Interpolate;
-                var asteroid = (Behaviour)rock.AddComponent(Type.GetType("Undergrid.Expedition.Asteroid, Assembly-CSharp", true));
+                var asteroid = (Behaviour)rock.AddComponent(Type.GetType("Hexagonia.Expedition.Asteroid, Assembly-CSharp", true));
                 // Породы у тела нет, поэтому его обновление выключаем: проверяется только движение.
                 asteroid.enabled = false;
                 foreach (var body in new[] { carrier, rock.GetComponent<Rigidbody2D>() })

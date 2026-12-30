@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Описывает удар корпуса о препятствие.</summary>
     internal readonly struct ShipImpact

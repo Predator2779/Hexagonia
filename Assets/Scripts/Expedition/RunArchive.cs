@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Хранит параметры генерации и один снимок текущего мира между сессиями.</summary>
     internal static class RunArchive
@@ -16,6 +16,7 @@ namespace Undergrid.Expedition
         private const int Version = 9;
         internal const string TitleScene = "MainMenu";
         internal const string FlightScene = "Expedition";
+        // Имя файла осталось от прежнего названия игры, иначе старые рейсы не найдутся.
         private static string PathName => Path.Combine(Application.persistentDataPath, "undergrid-run.gz");
         internal static WorldOptions Options { get; private set; }
         private static Snapshot _pending;
@@ -257,7 +258,7 @@ namespace Undergrid.Expedition
             }
             catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
             {
-                Debug.LogWarning($"Сохранение Undergrid недоступно: {exception.Message}");
+                Debug.LogWarning($"Сохранение Hexagonia недоступно: {exception.Message}");
                 return false;
             }
         }
@@ -288,7 +289,7 @@ namespace Undergrid.Expedition
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
                 {
-                    Debug.LogWarning($"Не удалось сохранить Undergrid: {exception.Message}");
+                    Debug.LogWarning($"Не удалось сохранить Hexagonia: {exception.Message}");
                 }
                 Dispose();
                 return true;

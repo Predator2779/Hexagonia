@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>При запуске из редактора открывает меню, даже если в редакторе выбрана сцена рейса.</summary>
     internal static class ExpeditionPlayEntry

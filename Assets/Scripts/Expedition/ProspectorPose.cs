@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Анимирует только спрайт старателя, сохраняя физику и ориентацию камеры.</summary>
     internal sealed class ProspectorPose

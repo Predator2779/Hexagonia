@@ -3,14 +3,14 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет границы настроек мира, которые вводит игрок.</summary>
     public sealed class WorldOptionsTests
     {
         private const BindingFlags Members = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
         // Тип находится в Assembly-CSharp, которая недоступна через ссылку asmdef тестов.
-        private static readonly Type Options = Type.GetType("Undergrid.Expedition.RunArchive+WorldOptions, Assembly-CSharp", true);
+        private static readonly Type Options = Type.GetType("Hexagonia.Expedition.RunArchive+WorldOptions, Assembly-CSharp", true);
         private static FieldInfo[] Settings => Options.GetFields(BindingFlags.Instance | BindingFlags.Public);
 
         private static object Normalized(object options) => Options.GetMethod("Normalized", Members).Invoke(options, null);
@@ -43,7 +43,7 @@ namespace Undergrid.Tests
         [Test]
         public void MaximumDensityKeepsBodyNumbersUnique()
         {
-            var fieldType = Type.GetType("Undergrid.Expedition.OreField, Assembly-CSharp", true);
+            var fieldType = Type.GetType("Hexagonia.Expedition.OreField, Assembly-CSharp", true);
             float Constant(string name) => (float)fieldType.GetField(name, Members).GetRawConstantValue();
             float density = Maximum("DensityRange"), clusters = Maximum("ClusterDensityRange") / 100f;
             for (float diameter = 1; diameter <= Maximum("DiameterRange"); diameter++)

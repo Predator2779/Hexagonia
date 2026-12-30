@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Grid;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Хранит породы сектора и разделяет движущиеся тела после добычи.</summary>
     public sealed partial class OreField : MonoBehaviour
@@ -84,7 +84,7 @@ namespace Undergrid.Expedition
             _carrier = carrier;
             if (_world.Streamed) PopulateNearbyRegions(observer, carrier);
             RefreshInterest();
-#if UNDERGRID_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
             started += _auditTicks;
             _auditTicks = 0;
 #endif
@@ -582,7 +582,7 @@ namespace Undergrid.Expedition
 
         private void Split(Asteroid source, RockCell removed)
         {
-#if UNDERGRID_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PHASE_TIMINGS && UNITY_WEBGL && !UNITY_EDITOR
             using var timing = ExpeditionPhaseTimings.Measure(ExpeditionPhaseTimings.Phase.Split);
 #elif UNITY_EDITOR || DEVELOPMENT_BUILD
             using var profile = ExpeditionProfiler.Split.Auto();

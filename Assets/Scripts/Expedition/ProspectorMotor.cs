@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Ориентирует старателя относительно ближайшей поверхности и переносит его вместе с ней.</summary>
     internal sealed class ProspectorMotor

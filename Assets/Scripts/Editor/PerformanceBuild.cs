@@ -7,28 +7,28 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-namespace Undergrid.Expedition.Editor
+namespace Hexagonia.Expedition.Editor
 {
     /// <summary>Собирает локальный WebGL-билд для измерений из включённых сцен проекта.</summary>
     public static class PerformanceBuild
     {
-        /// <summary>Запускает сборку с аргументом `-undergridOutput` и опциональным `-undergridProfiler`.</summary>
+        /// <summary>Запускает сборку с аргументом `-hexagoniaOutput` и опциональным `-hexagoniaProfiler`.</summary>
         public static void BuildWebGL()
         {
             string[] args = Environment.GetCommandLineArgs();
-            int output = Array.IndexOf(args, "-undergridOutput");
+            int output = Array.IndexOf(args, "-hexagoniaOutput");
             if (output < 0 || output + 1 >= args.Length || args[output + 1].StartsWith("-", StringComparison.Ordinal))
-                throw new BuildFailedException("Укажите каталог сборки через -undergridOutput.");
+                throw new BuildFailedException("Укажите каталог сборки через -hexagoniaOutput.");
 
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
                 target = BuildTarget.WebGL,
                 locationPathName = Path.GetFullPath(args[output + 1]),
-                options = args.Contains("-undergridProfiler") ? BuildOptions.Development : BuildOptions.None,
-                extraScriptingDefines = args.Contains("-undergridPhaseTimings")
-                    ? new[] { "UNDERGRID_PERFORMANCE", "UNDERGRID_PHASE_TIMINGS" }
-                    : new[] { "UNDERGRID_PERFORMANCE" }
+                options = args.Contains("-hexagoniaProfiler") ? BuildOptions.Development : BuildOptions.None,
+                extraScriptingDefines = args.Contains("-hexagoniaPhaseTimings")
+                    ? new[] { "HEXAGONIA_PERFORMANCE", "HEXAGONIA_PHASE_TIMINGS" }
+                    : new[] { "HEXAGONIA_PERFORMANCE" }
             });
 
             if (report.summary.result != BuildResult.Succeeded)

@@ -1,7 +1,7 @@
 using NUnit.Framework;
-using Undergrid.Expedition;
+using Hexagonia.Expedition;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет, что деление на удары не меняет скорость добычи.</summary>
     public sealed class MiningRhythmTests

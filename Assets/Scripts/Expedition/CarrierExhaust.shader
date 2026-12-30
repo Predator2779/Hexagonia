@@ -1,4 +1,4 @@
-Shader "Undergrid/Carrier Exhaust"
+Shader "Hexagonia/Carrier Exhaust"
 {
     SubShader
     {

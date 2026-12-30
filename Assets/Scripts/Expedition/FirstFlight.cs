@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Переключает управление кораблём и старателем и связывает рейс с объектами сцены.</summary>
     public sealed partial class FirstFlight : MonoBehaviour
@@ -478,7 +478,7 @@ namespace Undergrid.Expedition
         private void FixedUpdate()
         {
             if (!_running) return;
-#if UNITY_WEBGL && !UNITY_EDITOR && UNDERGRID_PERFORMANCE
+#if UNITY_WEBGL && !UNITY_EDITOR && HEXAGONIA_PERFORMANCE
             _performanceFixedSteps++;
 #endif
             if (_shipLost) RecoverShip();
@@ -580,7 +580,7 @@ namespace Undergrid.Expedition
             bool cracked = _cracked.Count > 0;
             _effects.Aim(!Cargo.OnBoard && !InsideStation && !_climbing && !_port.IsOpen, _miner.transform.position,
                 _toolContact - MinerDisplayLag, cracked ? _cracked[0].cell : _target, Progress, cracked, _tool);
-#if UNITY_WEBGL && !UNITY_EDITOR && UNDERGRID_PERFORMANCE
+#if UNITY_WEBGL && !UNITY_EDITOR && HEXAGONIA_PERFORMANCE
             ReportPerformanceFrame();
 #endif
         }
@@ -820,7 +820,7 @@ namespace Undergrid.Expedition
 
         private void OnDestroy()
         {
-#if UNDERGRID_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
+#if HEXAGONIA_PERFORMANCE && UNITY_WEBGL && !UNITY_EDITOR
             DisposeRecorders();
 #endif
             _cabin?.Release();

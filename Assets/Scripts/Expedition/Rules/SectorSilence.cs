@@ -1,4 +1,4 @@
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Задаёт последовательность глав и рецепты восстановления станции.</summary>
     public sealed class SectorSilence

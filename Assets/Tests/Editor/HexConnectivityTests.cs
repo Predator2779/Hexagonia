@@ -1,8 +1,8 @@
 using System.Linq;
 using NUnit.Framework;
-using Undergrid.Expedition;
+using Hexagonia.Expedition;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет разрыв перемычек и сохранение всех оставшихся клеток.</summary>
     public class HexConnectivityTests

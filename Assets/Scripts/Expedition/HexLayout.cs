@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Задаёт центры блоков, диаметры гексов и опорный контур астероида.</summary>
     internal readonly struct HexLayout

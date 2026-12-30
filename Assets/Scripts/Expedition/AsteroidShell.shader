@@ -1,4 +1,4 @@
-Shader "Undergrid/Asteroid Shell"
+Shader "Hexagonia/Asteroid Shell"
 {
     Properties
     {

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Undergrid.Expedition
+namespace Hexagonia.Expedition
 {
     /// <summary>Ресурсы оболочки принадлежат полю и не переживают выгрузку мира.</summary>
     internal sealed class SurfaceResources

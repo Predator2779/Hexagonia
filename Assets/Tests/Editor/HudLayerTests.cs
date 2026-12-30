@@ -6,7 +6,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Undergrid.Tests
+namespace Hexagonia.Tests
 {
     /// <summary>Проверяет, что слой HUD показывает элементы последнего кадра и не трогает неизменные.</summary>
     public sealed class HudLayerTests
@@ -84,7 +84,7 @@ namespace Undergrid.Tests
 
         // Expedition находится в Assembly-CSharp, которая недоступна через ссылку asmdef тестов.
         private static object Create(string type, params object[] arguments) => Activator.CreateInstance(
-            Type.GetType($"Undergrid.Expedition.{type}, Assembly-CSharp", true), Members, null, arguments, null);
+            Type.GetType($"Hexagonia.Expedition.{type}, Assembly-CSharp", true), Members, null, arguments, null);
         private static object Call(object target, string name, params object[] arguments) =>
             target.GetType().GetMethod(name, Members).Invoke(target, arguments);
     }
