@@ -4,6 +4,10 @@ Shader "Undergrid/Asteroid Shell"
     {
         _ShellTint ("Shell tint", Color) = (0.19, 0.225, 0.29, 1)
         _Excavation ("Excavation", 2D) = "black" {}
+        [HideInInspector] _Scan ("Scan center, radius, fade", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _Tool ("Tool cell, progress, flash", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _ExcavationExtent ("Excavation extent", Float) = 1
+        [HideInInspector] _HasExcavation ("Has excavation", Float) = 0
     }
     SubShader
     {
@@ -34,11 +38,14 @@ Shader "Undergrid/Asteroid Shell"
 
             TEXTURE2D(_Excavation);
             SAMPLER(sampler_Excavation);
-            float4 _Scan;
-            float _ExcavationExtent;
-            float _HasExcavation;
-            half4 _ShellTint;
-            float4 _Tool;
+            // SRP Batcher работает, только пока все свойства материала, кроме текстур, лежат в этом блоке.
+            CBUFFER_START(UnityPerMaterial)
+                float4 _Scan;
+                float4 _Tool;
+                half4 _ShellTint;
+                float _ExcavationExtent;
+                float _HasExcavation;
+            CBUFFER_END
 
             Varyings Vert(Attributes input)
             {
