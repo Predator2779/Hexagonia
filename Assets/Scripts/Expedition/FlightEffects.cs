@@ -13,6 +13,8 @@ namespace Undergrid.Expedition
         private const float DashLength = 0.105f;
         private const float DashPeriod = 0.18f;
         private const float PickupDelay = 0.92f;
+        // В настройках Physics2D куски этого слоя не сталкиваются между собой: в плотной куче один шаг физики занимал десятки миллисекунд.
+        private const string OreLayer = "Loose Ore";
         private Sprite _nugget;
         private Texture2D _nuggetTexture;
         private const int RingSegments = 24;
@@ -89,6 +91,7 @@ namespace Undergrid.Expedition
             Vector2 miner, CargoKind kind, int count)
         {
             SpriteRenderer view = CreateSprite("Добытая руда");
+            view.gameObject.layer = LayerMask.NameToLayer(OreLayer);
             view.sprite = Nugget();
             view.color = Color.Lerp(color, new Color(1f, 0.95f, 0.81f), 0.32f);
             Bounds bounds = view.sprite.bounds;
