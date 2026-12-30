@@ -272,7 +272,7 @@ MonoBehaviour:
   _scanReach: 7
   _scanRadius: 3.2
   _scanDuration: 5
-  _shakeStrength: 1
+  _shakeStrength: 0.6
   _surfaceTolerance: 16
   _shipAcceleration: 3.2
   _nearZoom: 2.6
@@ -280,6 +280,7 @@ MonoBehaviour:
   _shipDefaultZoom: 12
   _minerDefaultZoom: 3.2
   _oxygenSeconds: 120
+  _cameraSlack: 8
   _cameraDamping: 0.22
   _pickupRadius: 0.43
   _parkingReach: 2.8

@@ -80,11 +80,12 @@ namespace Hexagonia.Expedition
         private Vector2 _shakeOffset;
         [FormerlySerializedAs("_miningKick")]
         [SerializeField, Range(0, 2), Tooltip("Сила тряски камеры от ударов. Игрок дополнительно меняет её в настройках")]
-        private float _shakeStrength = 1f;
+        private float _shakeStrength = 0.6f;
         private float _zoomVelocity;
         private float _zoom;
         private float _cameraAngle;
-        private float _cameraAngleVelocity;
+        [SerializeField, Range(0, 30), Tooltip("Люфт камеры: внутри этого угла она почти не поворачивается за игроком, градусы")]
+        private float _cameraSlack = 8f;
         private FlightEffects _effects;
         [SerializeField, Range(0, 40), Tooltip("Мёртвая зона поворота на поверхности, градусы")]
         private float _surfaceTolerance = 16f;
@@ -559,8 +560,7 @@ namespace Hexagonia.Expedition
                 Cursor.visible = true;
                 return;
             }
-            _cameraAngle = Mathf.SmoothDampAngle(_cameraAngle, Pilot.transform.eulerAngles.z,
-                ref _cameraAngleVelocity, _cameraDamping * 1.15f);
+            _cameraAngle += CameraTurn.Step(Mathf.DeltaAngle(_cameraAngle, Pilot.transform.eulerAngles.z), _cameraSlack, Time.deltaTime);
             _camera.transform.rotation = Quaternion.Euler(0, 0, _cameraAngle);
             _camera.orthographicSize = Mathf.SmoothDamp(_camera.orthographicSize, _zoom,
                 ref _zoomVelocity, _cameraDamping);

@@ -68,7 +68,6 @@ namespace Hexagonia.Expedition
 
             Vector2 contact = _aimCell == cell ? _toolContact : cell.Owner.WorldCenter(cell);
             _effects.Strike(cell, contact, _miner.position, _field.OreTint(cell.Material), _tool, _rhythm.Progress);
-            _pose.Recoil(_miner.transform.InverseTransformDirection(_miner.position - contact), _tool);
             if (!_rhythm.Finished) return;
             Crack(cell);
             CancelDig();
