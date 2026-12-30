@@ -12,6 +12,11 @@ namespace Undergrid.Expedition
         private const int SampleJobBit = 1 << 4;
         private bool _surveyedCrystalloid;
         private Asteroid _surveyTarget;
+        private Vector2? _storedCrystal;
+        private float _nextCrystalSearch;
+        private static readonly string[] ToolHints = new string[System.Enum.GetValues(typeof(MiningTool)).Length];
+        private string ToolHint => ToolHints[(int)_tool] ??= $"ЛКМ · {ToolName}   1–3 · Инструмент";
+        private const float CrystalSearchPeriod = 0.25f;
         private const int SurveyReward = 35;
         private const int CrystalTarget = 6;
         private const int CrystalReward = 140;
@@ -156,6 +161,7 @@ namespace Undergrid.Expedition
             PayAssignment("Кристаллоид разведан", SurveyReward);
         }
 
+        /// <summary>Отметка ближайшего неразведанного кристаллоида. Пока он хранится без объекта, поиск идёт раз в <see cref="CrystalSearchPeriod"/> с.</summary>
         internal Vector2? CrystalBeacon
         {
             get
@@ -163,6 +169,8 @@ namespace Undergrid.Expedition
                 if (!JobTracked(CrystalDeliveryBit) || !Contract.Completed || _surveyedCrystalloid) return null;
                 if (!_surveyTarget)
                 {
+                    if (Time.time < _nextCrystalSearch) return _storedCrystal;
+                    _nextCrystalSearch = Time.time + CrystalSearchPeriod;
                     float nearest = float.PositiveInfinity;
                     foreach (Asteroid body in _field.Bodies)
                     {
@@ -172,11 +180,11 @@ namespace Undergrid.Expedition
                         nearest = distance;
                         _surveyTarget = body;
                     }
-                    var stored = _field.StoredCrystal(_port.Dock, nearest);
-                    if (stored.HasValue)
+                    _storedCrystal = _field.StoredCrystal(_port.Dock, nearest);
+                    if (_storedCrystal.HasValue)
                     {
                         _surveyTarget = null;
-                        return stored;
+                        return _storedCrystal;
                     }
                 }
                 return _surveyTarget ? _field.PositionOf(_surveyTarget) : null;

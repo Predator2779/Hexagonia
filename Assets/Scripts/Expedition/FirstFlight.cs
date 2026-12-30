@@ -615,7 +615,7 @@ namespace Undergrid.Expedition
                 if (_canLandMiner) return "Ctrl · Приземлиться     Shift · Ускориться";
                 if (_aimCell != null && _aimCell.Active)
                     return _aimCell.Owner.IsContractSample ? "К-17 · доставьте целиком" :
-                        MissingMiningSkill(_aimCell) ?? $"ЛКМ · {ToolName}   1–3 · Инструмент";
+                        MissingMiningSkill(_aimCell) ?? ToolHint;
                 return _motor.Walking ? "Пробел · Прыжок     Shift · Ранец" : null;
             }
         }
