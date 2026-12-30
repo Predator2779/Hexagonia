@@ -278,11 +278,7 @@ namespace Undergrid.Expedition
                 bool left = i == 0 || i == 3;
                 Vector2 p = (left ? a : b) + pitch * new Vector2(left ? -HexLayout.HalfWidth : HexLayout.HalfWidth,
                     i < 2 ? -0.375f : 0.375f);
-                data.Vertices.Add(p);
-                data.Colors.Add(Color.white);
-                data.Shell.Add(new Vector4(0, 0, 0, 0.5f));
-                data.Centers.Add(p);
-                data.Faces.Add(Vector2.zero);
+                data.Vertices.Add(new HexMeshJob.Vertex { Position = p, Tint = Color.white, Data = new Vector4(0, 0, 0, 0.5f), Center = p });
             }
             data.Triangles.Add(offset);
             data.Triangles.Add(offset + 1);

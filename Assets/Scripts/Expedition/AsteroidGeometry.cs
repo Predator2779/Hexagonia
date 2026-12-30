@@ -36,6 +36,18 @@ namespace Undergrid.Expedition
         private static readonly Dictionary<Vector2Int, MeshBuffers> SectionBuffers = new();
         private static readonly Stack<MeshBuffers> BufferPool = new();
         private static readonly MeshBuffers SingleBuffers = new();
+        // Порция HexMeshBatch состоит только из шестиугольников, поэтому индексы у всех порций общие.
+        private static readonly List<int> HexTriangles = new();
+
+        private static void AddHexTriangles(List<int> triangles, int start)
+        {
+            for (int i = 1; i < 5; i++)
+            {
+                triangles.Add(start);
+                triangles.Add(start + i);
+                triangles.Add(start + i + 1);
+            }
+        }
 
         private readonly HashSet<Vector2Int> _dirtySections = new();
         private readonly Queue<Vector2Int> _pendingSections = new();
@@ -45,31 +57,13 @@ namespace Undergrid.Expedition
 
         private sealed class MeshBuffers
         {
-            internal readonly List<Vector3> Vertices = new();
+            internal readonly List<HexMeshJob.Vertex> Vertices = new();
             internal readonly List<int> Triangles = new();
-            internal readonly List<Color32> Colors = new();
-            internal readonly List<Vector4> Shell = new();
-            internal readonly List<Vector2> Centers = new();
-            internal readonly List<Vector2> Faces = new();
-
-            internal void AddIndices(int start)
-            {
-                for (int i = 1; i < 5; i++)
-                {
-                    Triangles.Add(start);
-                    Triangles.Add(start + i);
-                    Triangles.Add(start + i + 1);
-                }
-            }
 
             internal void Clear()
             {
                 Vertices.Clear();
                 Triangles.Clear();
-                Colors.Clear();
-                Shell.Clear();
-                Centers.Clear();
-                Faces.Clear();
             }
         }
 
@@ -104,32 +98,29 @@ namespace Undergrid.Expedition
             internal void Upload(HexMeshBatch batch)
             {
                 var vertices = batch.Complete(out int count);
-                var data = SingleBuffers;
-                data.Clear();
-                // Используем один и тот же порядок каналов Unity на WebGL и на нативных платформах.
-                for (int i = 0; i < count; i++)
-                {
-                    var vertex = vertices[i];
-                    data.Vertices.Add(vertex.Position);
-                    data.Colors.Add(vertex.Tint);
-                    data.Shell.Add(vertex.Data);
-                    data.Centers.Add(vertex.Center);
-                    data.Faces.Add(vertex.Local);
-                }
-                for (int start = 0; start < count; start += 6) data.AddIndices(start);
-                Upload(data);
+                Resize(count);
+                _mesh.SetVertexBufferData(vertices, 0, 0, count);
+                for (int start = HexTriangles.Count / 2; start < count; start += 6) AddHexTriangles(HexTriangles, start);
+                Finish(HexTriangles, count * 2);
             }
 
             internal void Upload(MeshBuffers data)
             {
+                Resize(data.Vertices.Count);
+                _mesh.SetVertexBufferData(data.Vertices, 0, 0, data.Vertices.Count);
+                Finish(data.Triangles, data.Triangles.Count);
+            }
+
+            private void Resize(int vertices)
+            {
                 _mesh.Clear();
-                _mesh.indexFormat = data.Vertices.Count > ushort.MaxValue ? IndexFormat.UInt32 : IndexFormat.UInt16;
-                _mesh.SetVertices(data.Vertices);
-                _mesh.SetColors(data.Colors);
-                _mesh.SetUVs(0, data.Shell);
-                _mesh.SetUVs(1, data.Centers);
-                _mesh.SetUVs(2, data.Faces);
-                _mesh.SetTriangles(data.Triangles, 0, true);
+                _mesh.indexFormat = vertices > ushort.MaxValue ? IndexFormat.UInt32 : IndexFormat.UInt16;
+                _mesh.SetVertexBufferParams(vertices, HexMeshJob.VertexLayout);
+            }
+
+            private void Finish(List<int> triangles, int count)
+            {
+                _mesh.SetTriangles(triangles, 0, count, 0, true);
                 Populated = true;
             }
 
@@ -341,15 +332,15 @@ namespace Undergrid.Expedition
             {
                 Vector2Int corner = Corners[i];
                 Vector2 face = new(corner.x * HexLayout.HalfWidth, corner.y * HexLayout.QuarterHeight);
-                buffers.Vertices.Add(aligned ? layout.Point(latticeCenter + corner) : center + face * diameter);
-                buffers.Colors.Add(tint);
-                buffers.Shell.Add(data);
-                buffers.Centers.Add(center);
-                buffers.Faces.Add(face);
+                buffers.Vertices.Add(new HexMeshJob.Vertex
+                {
+                    Position = aligned ? layout.Point(latticeCenter + corner) : center + face * diameter,
+                    Tint = tint, Data = data, Center = center, Local = face
+                });
             }
 
             // Атрибуты грани линейны, поэтому центральная вершина не нужна.
-            buffers.AddIndices(start);
+            AddHexTriangles(buffers.Triangles, start);
         }
 
         private Vector2Int SectionAt(Vector2 position) => Vector2Int.FloorToInt(position / _sectionSize);

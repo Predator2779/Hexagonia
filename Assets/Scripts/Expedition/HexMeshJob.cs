@@ -3,6 +3,7 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Undergrid.Expedition
 {
@@ -38,6 +39,16 @@ namespace Undergrid.Expedition
             internal Vector4 Data;
             internal Vector2 Center, Local;
         }
+
+        /// <summary>Описание полей <see cref="Vertex"/> для Mesh. Меняется только вместе с ними.</summary>
+        internal static readonly VertexAttributeDescriptor[] VertexLayout =
+        {
+            new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
+            new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
+            new(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2),
+            new(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 2)
+        };
 
         [ReadOnly] internal NativeArray<Face> Input;
         [WriteOnly] internal NativeArray<Vertex> Output;
