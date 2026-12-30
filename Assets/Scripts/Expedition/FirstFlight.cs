@@ -15,6 +15,7 @@ namespace Undergrid.Expedition
         [SerializeField, Min(1), Tooltip("Объём трюма в единицах руды")] private int _holdSize = 50;
         [SerializeField, Min(1), Tooltip("Дальность добычи в мировых единицах")] private float _reach = 2.2f;
         [SerializeField, Min(1), Tooltip("Скорость перевозчика в единицах в секунду")] private float _shipSpeed = 5f;
+        [SerializeField, Min(1), Tooltip("Предел скорости корабля на форсаже, м/с")] private float _boostSpeed = 15f;
         [SerializeField, Min(1), Tooltip("Скорость старателя в единицах в секунду")] private float _minerSpeed = 3.8f;
 
         [SerializeField, Tooltip("Спрайт бокового разреза перевозчика")] private Sprite _carrierCutaway;
@@ -514,7 +515,7 @@ namespace Undergrid.Expedition
                     / (1 + _cable.LoadRatio);
                 Vector2 forward = (Vector2)_ship.transform.right * (_shipSprite.flipX ? -1 : 1);
                 Vector2 drive = boost
-                    ? ProspectorMotor.Accelerate(_ship, flightInput, forward, gravity, acceleration * 1.9f)
+                    ? ProspectorMotor.Accelerate(_ship, flightInput, forward, gravity, acceleration * 1.9f, _boostSpeed)
                     : ProspectorMotor.Steer(_ship, flightInput * speed, gravity, acceleration);
                 _cable.AssistPull(drive);
                 _carrierThrust = _ship.transform.InverseTransformDirection(drive);
