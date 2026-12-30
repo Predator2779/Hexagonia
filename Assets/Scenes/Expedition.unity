@@ -285,8 +285,9 @@ MonoBehaviour:
   _beamShader: {fileID: 4800000, guid: 8034c16e69324184a1a1d66bc646ddc4, type: 3}
   _skyShader: {fileID: 4800000, guid: c387ab579f204526812df54d40a960e5, type: 3}
   _ambient: {fileID: 8300000, guid: 2280311a20ac70c45861d21d0c741dad, type: 3}
-  _safeImpactSpeed: 4.5
-  _impactDamage: 0.65
+  _safeImpactSpeed: 6
+  _impactDamage: 0.25
+  _maxImpactDamage: 22
 --- !u!4 &220552961
 Transform:
   m_ObjectHideFlags: 0

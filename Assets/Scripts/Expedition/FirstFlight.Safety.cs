@@ -5,10 +5,11 @@ namespace Undergrid.Expedition
     public sealed partial class FirstFlight
     {
         [SerializeField, Min(0), Tooltip("Скорость без повреждений корпуса при ударе, м/с")]
-        private float _safeImpactSpeed = 4.5f;
+        private float _safeImpactSpeed = 6f;
         [SerializeField, Min(0.1f), Tooltip("Множитель урона за квадрат скорости выше безопасной")]
-        private float _impactDamage = 0.65f;
-        private const float MaxImpactDamage = 34f;
+        private float _impactDamage = 0.25f;
+        [SerializeField, Range(1, 100), Tooltip("Наибольший урон корпусу за один удар, %")]
+        private float _maxImpactDamage = 22f;
         private const float ImpactGraceSeconds = 0.75f;
         private float _nextHullImpact;
         private bool _shipLost;
@@ -19,7 +20,7 @@ namespace Undergrid.Expedition
             if (!_running || _parking.HoldsShip || _shipLost || speed <= _safeImpactSpeed || Time.fixedTime < _nextHullImpact) return;
             float excess = speed - _safeImpactSpeed;
             float armor = 1f - Contract.Bonus(RecoveryContract.Gear.Armor, 0.30f, 0.035f);
-            float damage = Mathf.Min(MaxImpactDamage, excess * excess * _impactDamage) * armor;
+            float damage = Mathf.Min(_maxImpactDamage, excess * excess * _impactDamage) * armor;
             if (damage < 0.5f) return;
             _nextHullImpact = Time.fixedTime + ImpactGraceSeconds;
             Hull = Mathf.Max(0, Hull - damage);
