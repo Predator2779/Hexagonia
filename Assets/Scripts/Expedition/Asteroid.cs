@@ -61,13 +61,13 @@ namespace Undergrid.Expedition
                 }
         }
 
-        internal Vector2 WorldCenter(RockCell cell) => transform.TransformPoint(cell.Center);
+        // Transform сглажен для показа и отстаёт от физики до одного шага. Точки лучей и контактов переводим через Rigidbody2D.
+        internal Vector2 WorldCenter(RockCell cell) => Body.GetRelativePoint(cell.Center);
         internal Vector2 Horizon(Vector2 contact, Vector2 outward, float span)
         {
             if (Geometry == null) return outward;
-            Vector2 normal = Geometry.Horizon(transform.InverseTransformPoint(contact),
-                transform.InverseTransformDirection(outward), span);
-            return transform.TransformDirection(normal);
+            Vector2 normal = Geometry.Horizon(Body.GetPoint(contact), Body.GetVector(outward), span);
+            return Body.GetRelativeVector(normal);
         }
 
         internal int CampaignSite { get; set; }
@@ -97,12 +97,12 @@ namespace Undergrid.Expedition
                 _distantSpin = Body.angularVelocity;
                 _imageCenter = Body.worldCenterOfMass;
                 _imageAngle = Body.rotation;
-                _imageTime = Time.time;
+                _imageTime = Time.fixedTime;
                 Body.simulated = false;
             }
             else
             {
-                MoveImage();
+                MoveImage(Time.fixedTime);
                 Body.simulated = true;
                 ContourChanged = true;
                 Body.linearVelocity = _distantVelocity;
@@ -111,9 +111,9 @@ namespace Undergrid.Expedition
             ImageOnly = value;
         }
 
-        private void MoveImage()
+        private void MoveImage(float time)
         {
-            float elapsed = Time.time - _imageTime;
+            float elapsed = time - _imageTime;
             float angle = _imageAngle + elapsed * _distantSpin;
             Quaternion rotation = Quaternion.Euler(0, 0, angle);
             Vector2 position = _imageCenter + elapsed * _distantVelocity - (Vector2)(rotation * Body.centerOfMass);
@@ -141,6 +141,8 @@ namespace Undergrid.Expedition
             Body.linearDamping = 0;
             Body.angularDamping = 0.025f;
             Body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            // Корабль и камера движутся плавно между шагами физики. Без сглаживания астероид дрожит относительно них.
+            Body.interpolation = RigidbodyInterpolation2D.Interpolate;
         }
 
         internal void SetFieldActive(bool active)
@@ -214,7 +216,8 @@ namespace Undergrid.Expedition
 
         private void LateUpdate()
         {
-            if (ImageOnly) MoveImage();
+            // Сглаженные тела показаны с отставанием на шаг физики, изображение держим в том же времени.
+            if (ImageOnly) MoveImage(Time.time - Time.fixedDeltaTime);
             if (_meshDirty && Geometry != null && Time.time >= _nextMeshUpdate)
             {
                 long started = Field.StartStreamStep();

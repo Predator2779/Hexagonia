@@ -106,6 +106,8 @@ namespace Undergrid.Expedition
         private RockCell _target;
         private RockCell _aimCell;
         private Vector2 _toolContact;
+        // Насколько старатель на экране отстаёт от своего положения в физике.
+        private Vector2 MinerDisplayLag => _miner.position - (Vector2)_miner.transform.position;
         private StationPort _port;
         [SerializeField, Tooltip("Шейдер света фонарей")] private Shader _beamShader;
         private ExpeditionLamps _lamps;
@@ -420,7 +422,7 @@ namespace Undergrid.Expedition
                 Die();
                 return;
             }
-            _aimCell = _field.Locate(_miner.position, aim, _reach * ToolReach, out _toolContact);
+            _aimCell = _field.Locate(_miner.position, aim + MinerDisplayLag, _reach * ToolReach, out _toolContact);
             Mine(dig ? _aimCell : null, seconds);
 
         }
@@ -573,7 +575,7 @@ namespace Undergrid.Expedition
             UpdateHover(aim);
             _lamps.Draw(_lampsOn, _ship.transform, _shipSprite.flipX, _miner.transform,
                 !Cargo.OnBoard && !InsideStation && !_climbing, aim);
-            _effects.Aim(!Cargo.OnBoard && !InsideStation && !_climbing && !_port.IsOpen, _miner.transform.position, _toolContact, _target, Progress, _tool);
+            _effects.Aim(!Cargo.OnBoard && !InsideStation && !_climbing && !_port.IsOpen, _miner.transform.position, _toolContact - MinerDisplayLag, _target, Progress, _tool);
 #if UNITY_WEBGL && !UNITY_EDITOR && UNDERGRID_PERFORMANCE
             ReportPerformanceFrame();
 #endif

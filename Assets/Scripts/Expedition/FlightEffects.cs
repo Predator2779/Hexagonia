@@ -106,6 +106,7 @@ namespace Undergrid.Expedition
             body.linearDamping = 2.2f;
             body.angularDamping = 1.1f;
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
             body.linearVelocity = drift + (miner - center).normalized * 0.95f + Random.insideUnitCircle * 0.23f;
             body.angularVelocity = Random.Range(-230f, 230f);
             var collider = view.gameObject.AddComponent<CircleCollider2D>();

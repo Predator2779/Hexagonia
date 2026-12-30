@@ -77,7 +77,7 @@ namespace Undergrid.Expedition
             if (target.Body.mass > Capacity)
                 return $"Масса {target.Body.mass:0.#} / {Capacity:0.#} т. Отделите меньший кусок";
 
-            Attach(target, target.transform.InverseTransformPoint(hit.point), hit.distance);
+            Attach(target, target.Body.GetPoint(hit.point), hit.distance);
             return $"Захват  {target.Body.mass:0.#} т";
         }
 
@@ -90,7 +90,7 @@ namespace Undergrid.Expedition
         internal void AssistPull(Vector2 acceleration)
         {
             if (!Load || _ship.bodyType != RigidbodyType2D.Dynamic) return;
-            Vector2 anchor = Load.transform.TransformPoint(_joint.connectedAnchor);
+            Vector2 anchor = Load.Body.GetRelativePoint(_joint.connectedAnchor);
             Vector2 away = _ship.position - anchor;
             if (away.sqrMagnitude < Mathf.Pow(_joint.distance - 0.25f, 2)) return;
 
@@ -103,7 +103,7 @@ namespace Undergrid.Expedition
         internal void Draw()
         {
             if (!Load) return;
-            Vector2 start = _ship.position;
+            Vector2 start = _ship.transform.position;
             Vector2 end = Load.transform.TransformPoint(_joint.connectedAnchor);
             Vector2 offset = end - start;
             float slack = Mathf.Max(0, _joint.distance - offset.magnitude);

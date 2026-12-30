@@ -501,10 +501,9 @@ namespace Undergrid.Expedition
 
         private static RockCell TraceBody(Asteroid body, Vector2 start, Vector2 end, out Vector2 contact)
         {
-            var frame = body.transform;
-            RockCell cell = AsteroidGeometry.Trace(body, frame.InverseTransformPoint(start),
-                frame.InverseTransformPoint(end), out Vector2 local);
-            contact = cell == null ? end : (Vector2)frame.TransformPoint(local);
+            Rigidbody2D frame = body.Body;
+            RockCell cell = AsteroidGeometry.Trace(body, frame.GetPoint(start), frame.GetPoint(end), out Vector2 local);
+            contact = cell == null ? end : frame.GetRelativePoint(local);
             return cell;
         }
 
@@ -512,14 +511,14 @@ namespace Undergrid.Expedition
         {
             var collider = Physics2D.OverlapPoint(point, RockMask);
             if (!collider || !collider.TryGetComponent(out Asteroid body)) return null;
-            return AsteroidGeometry.Pick(body, body.transform.InverseTransformPoint(point));
+            return AsteroidGeometry.Pick(body, body.Body.GetPoint(point));
         }
 
         internal Asteroid TryScan(Vector2 origin, Vector2 aim, float reach, float radius, float duration)
         {
             var hit = Physics2D.Raycast(origin, aim - origin, reach, RockMask);
             if (!hit.rigidbody || !hit.rigidbody.TryGetComponent(out Asteroid body)) return null;
-            body.Survey.Pulse(body.transform.InverseTransformPoint(hit.point), radius, duration);
+            body.Survey.Pulse(body.Body.GetPoint(hit.point), radius, duration);
             return body;
         }
 
@@ -600,7 +599,7 @@ namespace Undergrid.Expedition
             var pieces = new List<Asteroid>();
             foreach (var group in groups)
             {
-                Asteroid piece = CreateBody(source.transform.position, source.transform.rotation, source.Profile, source.Layout, source.Survey);
+                Asteroid piece = CreateBody(parent.position, Quaternion.Euler(0, 0, parent.rotation), source.Profile, source.Layout, source.Survey);
                 piece.Kind = source.Kind;
                 piece.IsDebris = source.IsDebris;
                 piece.HasTunnels = source.HasTunnels;

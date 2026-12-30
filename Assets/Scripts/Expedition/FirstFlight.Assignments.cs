@@ -90,7 +90,7 @@ namespace Undergrid.Expedition
             var result = new RockCell[2 + (Contract.Level(RecoveryContract.Gear.Area) + 2) / 3];
             int count = 0;
             Asteroid body = cell.Owner;
-            Vector2 origin = body.transform.InverseTransformPoint(_miner.position);
+            Vector2 origin = body.Body.GetPoint(_miner.position);
             float reach = _reach * ToolReach;
             FindNeighbors(cell.Key);
             if (cell.ExtraSlots != null)
