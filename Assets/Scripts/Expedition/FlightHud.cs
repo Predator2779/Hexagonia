@@ -227,7 +227,9 @@ namespace Undergrid.Expedition
         {
             if (percentage <= 25) tint = Amber;
             _panels.Text(new Rect(x, y, 120, 18), name, Dim, _small);
-            _panels.Text(new Rect(x + 127, y, 53, 18), infinite ? "∞" : value.Text(Mathf.RoundToInt(percentage)), tint, _right);
+            // В шрифте HUD нет знака бесконечности, а запасных шрифтов в браузере нет. Лежащая восьмёрка есть всегда.
+            if (infinite) _panels.Text(new Rect(x + 164, y, 18, 18), "8", tint, _center, 90);
+            else _panels.Text(new Rect(x + 127, y, 53, 18), value.Text(Mathf.RoundToInt(percentage)), tint, _right);
             _panels.Fill(new Rect(x, y + 19, 180, 3), Track);
             _panels.Fill(new Rect(x, y + 19, Mathf.Round(180 * Mathf.Clamp01(percentage / 100)), 3), tint);
         }
