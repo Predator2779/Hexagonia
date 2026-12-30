@@ -232,6 +232,7 @@ namespace Hexagonia.Expedition
                 _field.ObserveViewport(_camera, Pilot.linearVelocity, _ship.linearVelocity,
                     _shipAcceleration, _port.RecoveryBay, ReceiverOnline);
                 _field.SetSimulationOrigin(Pilot.position, _ship.position);
+                ReceiveFreeOre();
                 _effects.UpdateDropInterest(_camera, Pilot.position, _ship.position, _field.SectorRadius);
                 _nextSimulation = Time.time + 0.15f;
                 ReceiveLooseCargo();
@@ -335,6 +336,11 @@ namespace Hexagonia.Expedition
                 Notify("Кристаллоид разведан. Добывайте серебро и аметист");
                 QueueSave();
             }
+        }
+
+        private void ReceiveFreeOre()
+        {
+            while (_field.TryTakeFreeOre(out FreeOre ore)) _effects.AddFreeOre(ore);
         }
 
         private void OnTerminalOperation()

@@ -175,7 +175,7 @@ namespace Hexagonia.Expedition
             internal Body Copy() => (Body)MemberwiseClone();
             public Vector2 position, velocity;
             public float rotation, spin, scale, extent, angle, variation, surveyExtent;
-            public int profile, layoutSeed, kind, campaignSite;
+            public int profile, layoutSeed, kind, campaignSite, lump;
             public bool sample, fragment, debris, tunnels;
             public int[] cells, excavated, support, caves;
             public bool compact;
@@ -191,6 +191,7 @@ namespace Hexagonia.Expedition
             public string id, name;
             public int value, count;
             public Vector2 position, velocity;
+            public bool drifting;
         }
 
         [Serializable]

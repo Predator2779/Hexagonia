@@ -79,6 +79,8 @@ namespace Hexagonia.Expedition
         internal int CampaignSite { get; set; }
         internal CelestialKind Kind { get; set; }
         internal bool IsDebris { get; set; }
+        /// <summary>Код породы, если тело целиком состоит из одной руды. У остальных тел ноль.</summary>
+        internal int LumpCode { get; set; }
         internal bool HasTunnels { get; set; }
         internal bool IsFragment { get; set; }
         internal bool IsContractSample { get; set; }

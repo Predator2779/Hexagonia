@@ -92,6 +92,8 @@ namespace Hexagonia.Expedition
 #elif UNITY_EDITOR || DEVELOPMENT_BUILD
             using var profile = ExpeditionProfiler.Save.Auto();
 #endif
+            // Район уже отмечен открытым, поэтому его куски должны попасть в тот же снимок.
+            ReceiveFreeOre();
             var stacks = new List<RunArchive.Stack>();
             foreach (Sortie.Place place in Enum.GetValues(typeof(Sortie.Place)))
             foreach (var stack in Cargo.Items(place))

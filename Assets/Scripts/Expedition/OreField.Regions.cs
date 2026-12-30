@@ -63,6 +63,7 @@ namespace Hexagonia.Expedition
             _regionBuilt = 0;
             _nearRegions.Clear();
             _exploredRegions.Clear();
+            _freeOre.Clear();
             if (_world.Streamed && regions != null)
                 foreach (int id in regions)
                     if (id >= 0 && id < _regionsPerAxis * _regionsPerAxis) _exploredRegions.Add(id);
@@ -293,6 +294,7 @@ namespace Hexagonia.Expedition
             }
             else
             {
+                PlaceFinds(_buildingRegion);
                 _exploredRegions.Add(_buildingRegion);
                 _regionWork.Dispose();
                 _regionWork = null;
@@ -343,10 +345,10 @@ namespace Hexagonia.Expedition
 
         private IEnumerable<RegionRock> PlanRegion(int id)
         {
+            _placements.Clear();
             if (_world.density <= 0f) yield break;
             Vector2 low = RegionMin(id % _regionsPerAxis, id / _regionsPerAxis);
             var random = new System.Random(unchecked(_seed * 397 ^ id * 73856093));
-            var placements = new List<(Vector2 point, float extent)>();
             bool largeRocks = _world.averageDiameter > StandardDiameterLimit;
             float sampleArea = largeRocks ? Mathf.Max(10000f, _world.averageDiameter * _world.averageDiameter * 3f) : 10000f;
             float diameterLimit = largeRocks ? Mathf.Min(_regionSize * 0.70f, _sectorRadius * 0.66f) : float.PositiveInfinity;
@@ -381,8 +383,8 @@ namespace Hexagonia.Expedition
                         : cluster + Direction(Range(random, 0, Mathf.PI * 2f)) * (clusterRadius * Mathf.Sqrt(Range(random, 0, 1)));
                     if (candidate.x < low.x + padding || candidate.x > low.x + _regionSize - padding ||
                         candidate.y < low.y + padding || candidate.y > low.y + _regionSize - padding) continue;
-                    if (!SpaceAvailable(candidate, extent, placements)) continue;
-                    placements.Add((candidate, extent));
+                    if (!SpaceAvailable(candidate, extent, _placements)) continue;
+                    _placements.Add((candidate, extent));
                     yield return new RegionRock(candidate, cells, 100 + id * 1024 + i, pitch, kind, debris, tunnels);
                     break;
                 }

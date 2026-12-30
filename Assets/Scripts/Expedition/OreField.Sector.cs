@@ -138,6 +138,7 @@ namespace Hexagonia.Expedition
         private string BodyName(Asteroid body)
         {
             if (body.IsContractSample) return "Образец К-17";
+            if (body.LumpCode != 0) return "Рудная глыба · " + CargoType(MaterialAt(body.LumpCode)).Name;
             if (body.IsDebris) return body.Kind switch
             {
                 CelestialKind.Crystalloid => "Кристаллический обломок",

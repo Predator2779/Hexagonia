@@ -127,6 +127,7 @@ namespace Hexagonia.Expedition
             data.surveyExtent = rock.Survey.Extent;
             data.kind = (int)rock.Kind;
             data.debris = rock.IsDebris;
+            data.lump = rock.LumpCode;
             data.tunnels = rock.HasTunnels;
             data.sample = rock.IsContractSample;
             data.campaignSite = rock.CampaignSite;
@@ -190,6 +191,7 @@ namespace Hexagonia.Expedition
             rock.Kind = archiveVersion >= 6 ? (CelestialKind)Mathf.Clamp(data.kind, 0, 4) :
                 layout.Porous ? CelestialKind.Crystalloid : CelestialKind.Metalloid;
             rock.IsDebris = data.debris;
+            rock.LumpCode = data.lump;
             rock.HasTunnels = data.tunnels;
             ApplyAppearance(rock);
             NameCampaignBody(rock);
@@ -420,6 +422,14 @@ namespace Hexagonia.Expedition
         private void ApplyAppearance(Asteroid body)
         {
             body.DisplayName = BodyName(body);
+            if (body.LumpCode != 0)
+            {
+                // Руда видна сразу: у глыбы нет каменной корки, которую нужно просвечивать сканером.
+                Color tint = OreTint(MaterialAt(body.LumpCode)) * LumpShade;
+                tint.a = 1;
+                body.Survey.Tint = tint;
+                return;
+            }
             int palette = body.Kind == CelestialKind.Crystalloid ? 2 : body.Kind == CelestialKind.Metalloid ? 1 : body.Profile;
             body.Survey.Tint = ShellColors[palette];
         }
@@ -460,13 +470,14 @@ namespace Hexagonia.Expedition
             return Vector2.ClampMagnitude(result, limit);
         }
 
-        /// <summary>Находит ближайшее тело для компаса по его габаритам.</summary>
+        /// <summary>Находит ближайшее тело для компаса по его габаритам. Рудные глыбы компас не показывает, их ищет сам игрок.</summary>
         public Vector2 NearestRock(Vector2 origin)
         {
             float best = float.PositiveInfinity;
             Vector2 target = origin;
             foreach (Asteroid body in _bodies)
             {
+                if (body.LumpCode != 0) continue;
                 Vector2 center = PositionOf(body);
                 float distance = Vector2.Distance(center, origin) - body.Radius;
                 if (distance >= best) continue;
@@ -478,6 +489,7 @@ namespace Hexagonia.Expedition
                 float now = Time.time;
                 foreach (var data in _stored)
                 {
+                    if (data.lump != 0) continue;
                     Vector2 center = StoredPosition(data, now);
                     float distance = Vector2.Distance(center, origin) - data.radius;
                     if (distance >= best) continue;
@@ -608,6 +620,7 @@ namespace Hexagonia.Expedition
                 Asteroid piece = CreateBody(parent.position, Quaternion.Euler(0, 0, parent.rotation), source.Profile, source.Layout, source.Survey);
                 piece.Kind = source.Kind;
                 piece.IsDebris = source.IsDebris;
+                piece.LumpCode = source.LumpCode;
                 piece.HasTunnels = source.HasTunnels;
                 ApplyAppearance(piece);
                 piece.Cells.EnsureCapacity(group.Count);

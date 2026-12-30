@@ -15,6 +15,10 @@ namespace Hexagonia.Expedition
         private const float PickupDelay = 0.5f;
         private const float PickupChainSeconds = 1.3f;
         private const int LongestPickupChain = 7;
+        // Свободные куски крупнее выкопанных, чтобы их было видно из корабля.
+        private const float FreeSize = 0.27f;
+        private const float LargeFreeSize = 0.36f;
+        private const float FreeSpin = 25f;
         // Ступени мажорной пентатоники: подряд собранные куски звучат всё выше и не фальшивят.
         private static readonly float[] PickupPitch = { 1f, 1.122f, 1.26f, 1.498f, 1.682f, 2f, 2.245f, 2.52f };
         // В настройках Physics2D куски этого слоя не сталкиваются между собой: в плотной куче один шаг физики занимал десятки миллисекунд.
@@ -29,6 +33,7 @@ namespace Hexagonia.Expedition
         private readonly ParticleSystem _vapor;
         private readonly FlightSounds _audio;
         private readonly PhysicsMaterial2D _bounce;
+        private readonly int _oreObstacles = Physics2D.GetLayerCollisionMask(LayerMask.NameToLayer(OreLayer));
         private readonly List<LooseOre> _ore = new();
         private readonly List<LooseOre> _nearOre = new();
         private int _pickupChain;
@@ -42,6 +47,9 @@ namespace Hexagonia.Expedition
             internal Vector2 DormantVelocity;
             internal CargoKind Kind;
             internal int Count;
+            /// <summary>Кусок не выкопан игроком, а дрейфует сам, поэтому не тормозит.</summary>
+            internal bool Drifting;
+            internal Vector2 Position => View.gameObject.activeSelf ? Body.position : (Vector2)View.position;
         }
 
         internal FlightEffects(Transform root, Rigidbody2D miner, Material material)
@@ -66,14 +74,34 @@ namespace Hexagonia.Expedition
         internal void Drop(Color color, Vector3 scale, Vector2 center, Vector2 drift,
             Vector2 miner, CargoKind kind, int count)
         {
-            SpriteRenderer view = CreateSprite("Добытая руда");
+            float size = Mathf.Max(0.085f, scale.x * 0.36f);
+            Vector2 forward = (miner - center).normalized;
+            LooseOre drop = AddOre(color, size, center + forward * Mathf.Max(0.09f, scale.x * 0.45f), kind, count);
+            drop.Body.linearVelocity = drift + forward * 1.7f + Random.insideUnitCircle * 0.23f;
+            drop.Body.angularVelocity = Random.Range(-230f, 230f);
+            _nearOre.Add(drop);
+        }
+
+        /// <summary>Добавляет кусок руды, который дрейфует в космосе сам по себе.</summary>
+        internal void AddFreeOre(in FreeOre ore)
+        {
+            LooseOre piece = AddOre(CargoTint(ore.Kind), ore.Units > 1 ? LargeFreeSize : FreeSize, ore.Position, ore.Kind, ore.Units);
+            piece.Drifting = true;
+            piece.Body.linearDamping = piece.Body.angularDamping = 0;
+            piece.View.rotation = Quaternion.Euler(0, 0, Random.Range(0f, 60f));
+            // До ближайшей проверки кусок спит: районы открываются далеко от игрока.
+            piece.DormantVelocity = ore.Velocity;
+            piece.View.gameObject.SetActive(false);
+        }
+
+        private LooseOre AddOre(Color color, float size, Vector2 position, CargoKind kind, int count)
+        {
+            SpriteRenderer view = CreateSprite("Свободная руда");
             view.gameObject.layer = LayerMask.NameToLayer(OreLayer);
             view.sprite = Nugget();
             view.color = Color.Lerp(color, new Color(1f, 0.95f, 0.81f), 0.32f);
             Bounds bounds = view.sprite.bounds;
-            float size = Mathf.Max(0.085f, scale.x * 0.36f);
-            Vector2 forward = (miner - center).normalized;
-            view.transform.position = center + forward * Mathf.Max(0.09f, scale.x * 0.45f);
+            view.transform.position = position;
             view.transform.localScale = Vector3.one * size;
             view.sortingOrder = 32;
             var body = view.gameObject.AddComponent<Rigidbody2D>();
@@ -83,8 +111,6 @@ namespace Hexagonia.Expedition
             body.angularDamping = 1.1f;
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
-            body.linearVelocity = drift + (miner - center).normalized * 1.7f + Random.insideUnitCircle * 0.23f;
-            body.angularVelocity = Random.Range(-230f, 230f);
             var collider = view.gameObject.AddComponent<CircleCollider2D>();
             collider.radius = Mathf.Max(bounds.size.x, bounds.size.y) * 0.22f;
             collider.offset = bounds.center;
@@ -92,7 +118,7 @@ namespace Hexagonia.Expedition
             Physics2D.IgnoreCollision(collider, _miner.GetComponent<Collider2D>());
             var drop = new LooseOre { View = view.transform, Body = body, Kind = kind, Count = count, ReadyAt = Time.time + PickupDelay };
             _ore.Add(drop);
-            _nearOre.Add(drop);
+            return drop;
         }
 
         internal void UpdateDropInterest(Camera view, Vector2 observer, Vector2 carrier, float sectorRadius)
@@ -103,10 +129,11 @@ namespace Hexagonia.Expedition
             foreach (LooseOre ore in _ore)
             {
                 bool wasActive = ore.View.gameObject.activeSelf;
-                Vector2 original = wasActive ? ore.Body.position : (Vector2)ore.View.position;
-                Vector2 center = SectorWrap.Nearest(original, observer, sectorRadius);
+                Vector2 center = SectorWrap.Nearest(ore.Position, observer, sectorRadius);
                 bool near = (center - cameraCenter).sqrMagnitude <= viewRange * viewRange ||
                     (center - observer).sqrMagnitude <= 20f * 20f || (center - carrier).sqrMagnitude <= 15f * 15f;
+                // Пока кусок спал, на его место мог приплыть астероид. Ждём, пока он пройдёт.
+                near &= wasActive || !ore.Drifting || !Physics2D.OverlapPoint(center, _oreObstacles);
                 if (near != wasActive)
                 {
                     if (!near)
@@ -119,6 +146,7 @@ namespace Hexagonia.Expedition
                         SectorWrap.Move(ore.Body, center);
                         ore.View.gameObject.SetActive(true);
                         ore.Body.linearVelocity = ore.DormantVelocity;
+                        if (ore.Drifting) ore.Body.angularVelocity = Random.Range(-FreeSpin, FreeSpin);
                     }
                 }
                 if (near) _nearOre.Add(ore);
@@ -129,7 +157,7 @@ namespace Hexagonia.Expedition
         {
             foreach (LooseOre ore in _ore)
             {
-                Vector2 current = ore.Body.position;
+                Vector2 current = ore.Position;
                 Vector2 next = SectorWrap.Nearest(current + shift, observer, edge);
                 if ((next - current).sqrMagnitude > 1f) SectorWrap.Move(ore.Body, next);
             }
@@ -145,8 +173,9 @@ namespace Hexagonia.Expedition
                 result.Add(new RunArchive.Drop
                 {
                     id = ore.Kind.Id, name = ore.Kind.Name, value = ore.Kind.Value, count = ore.Count,
-                    position = ore.View.gameObject.activeSelf ? ore.Body.position : (Vector2)ore.View.position,
-                    velocity = ore.View.gameObject.activeSelf ? ore.Body.linearVelocity : ore.DormantVelocity
+                    position = ore.Position,
+                    velocity = ore.View.gameObject.activeSelf ? ore.Body.linearVelocity : ore.DormantVelocity,
+                    drifting = ore.Drifting
                 });
             return result;
         }
@@ -154,6 +183,11 @@ namespace Hexagonia.Expedition
         internal void RestoreDrop(RunArchive.Drop data)
         {
             var kind = new CargoKind(data.id, data.name, data.value);
+            if (data.drifting)
+            {
+                AddFreeOre(new FreeOre(kind, Mathf.Max(1, data.count), data.position, data.velocity));
+                return;
+            }
             Drop(CargoTint(kind), Vector3.one * 0.32f, data.position, data.velocity, data.position, kind, Mathf.Max(1, data.count));
             _ore[^1].Body.linearVelocity = data.velocity;
         }
