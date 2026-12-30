@@ -20,3 +20,4 @@ MonoBehaviour:
   EnergyCost: 6
   DigTime: 2.5
   Weight: 0.0075
+  Density: 3.6

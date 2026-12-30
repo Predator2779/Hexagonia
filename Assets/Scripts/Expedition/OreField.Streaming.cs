@@ -204,7 +204,7 @@ namespace Undergrid.Expedition
 
             if (rock.PackedGeology != null)
             {
-                rock.Reading ??= ReadCells(rock, rock.PackedGeology, 4, 7).GetEnumerator();
+                rock.Reading ??= Unpack(rock).GetEnumerator();
                 if (rock.Reading.MoveNext()) return true;
                 rock.Reading.Dispose();
                 rock.Reading = null;

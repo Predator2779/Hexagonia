@@ -28,8 +28,7 @@ namespace Undergrid.Expedition
         private int _stonePrice = 1;
         internal int BackingGap => _backingGap;
         internal float CellScale => _hexScale;
-        [SerializeField, Min(0.1f), Tooltip("Масса клетки пустой породы")] private float _rockMass = 1;
-        [SerializeField, Min(0.1f), Tooltip("Масса клетки медной руды")] private float _oreMass = 2;
+        [SerializeField, Min(0.1f), Tooltip("Масса клетки пустой породы. Массу руды задаёт Density в её конфигурации")] private float _rockMass = 1;
         [SerializeField, Min(0.1f), Tooltip("Во сколько раз тела тяжелее суммы масс своих клеток. Чем больше, тем слабее их толкают корабль и удары")]
         private float _bodyDensity = 4f;
         internal float BodyDensity => _bodyDensity;
@@ -218,7 +217,7 @@ namespace Undergrid.Expedition
 
         private void GenerateContractSample()
         {
-            // Девятнадцать клеток, из них семь рудных. При базовых массах и плотности 4 образец весит 104 т.
+            // Девятнадцать клеток, из них семь рудных. При базовых массах и плотности 4 образец весит 112 т.
             Asteroid sample = CreateBody(transform.position + (Vector3)_sampleOffset, Quaternion.Euler(0, 0, 12), 1, new HexLayout(0.4f));
             sample.IsContractSample = true;
             sample.DisplayName = "Образец К-17";
@@ -532,7 +531,7 @@ namespace Undergrid.Expedition
         internal float MassOf(RockCell cell)
         {
             float relativeScale = cell.Diameter / 0.4f;
-            return (cell.Material.Value > 0 ? _oreMass : _rockMass) * relativeScale * relativeScale;
+            return _rockMass * cell.Material.Density * relativeScale * relativeScale;
         }
 
         internal CargoKind CargoType(ElementDefinition material)

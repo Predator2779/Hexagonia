@@ -88,6 +88,13 @@ namespace Undergrid.Expedition
             foreach (int step in ReadCells(rock, data, stride, archiveVersion)) { }
         }
 
+        // В прежних сохранениях масса посчитана с другой плотностью руд. Без пересчёта выкопанные клетки вычли бы больше, чем есть в теле.
+        private IEnumerable<int> Unpack(Asteroid rock)
+        {
+            foreach (int step in ReadCells(rock, rock.PackedGeology, 4, 7)) yield return step;
+            foreach (int step in rock.Measure(this)) yield return step;
+        }
+
         private IEnumerable<int> ReadCells(Asteroid rock, RunArchive.Body data, int stride, int archiveVersion)
         {
             if (data.compact) stride = 1;

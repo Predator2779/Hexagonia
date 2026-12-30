@@ -503,7 +503,6 @@ MonoBehaviour:
   _backingGap: 25
   _stonePrice: 1
   _rockMass: 1
-  _oreMass: 2
   _bodyDensity: 4
   _drift: {x: 0, y: 0.035}
   _spin: 0.8

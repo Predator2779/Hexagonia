@@ -15,5 +15,6 @@ namespace Grid
 
         [Range(0, 10)] public float DigTime;
         [Range(0, 1)] public float Weight;
+        [Range(0.1f, 6), Tooltip("Во сколько раз порода тяжелее пустого камня")] public float Density = 1;
     }
 }

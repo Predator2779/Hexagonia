@@ -304,35 +304,35 @@ namespace Undergrid.Expedition
         internal IEnumerable<int> Measure(OreField field)
         {
             int processed = 0;
-            _mass = _moment = _weightedX = _weightedY = 0;
-            _backingGap = field.BackingGap;
-            _density = field.BodyDensity;
-            Value = 0;
-            OreCount = 0;
-            Area = 0;
+            // Сохранение может прийтись на середину подсчёта, поэтому поля меняются только в конце.
+            double mass = 0, moment = 0, weightedX = 0, weightedY = 0;
+            int value = 0, oreCount = 0;
+            float area = 0, radius = 0;
             foreach (RockCell cell in Cells.Values)
             {
                 if ((++processed & 255) == 0) yield return 0;
                 float weight = field.MassOf(cell);
-                _mass += weight;
-                _moment += weight * (cell.Center.sqrMagnitude + CellInertia);
-                Area += cell.Area;
-                _weightedX += (double)cell.Center.x * weight;
-                _weightedY += (double)cell.Center.y * weight;
-                int value = cell.Material.Value;
-                Value += value * cell.Yield;
-                if (value > 0) OreCount += cell.Yield;
+                mass += weight;
+                moment += weight * (cell.Center.sqrMagnitude + CellInertia);
+                area += cell.Area;
+                weightedX += (double)cell.Center.x * weight;
+                weightedY += (double)cell.Center.y * weight;
+                value += cell.Material.Value * cell.Yield;
+                if (cell.Material.Value > 0) oreCount += cell.Yield;
             }
 
-            Vector2 center = WeightedCenter();
-            Radius = 0;
+            var center = new Vector2((float)(weightedX / mass), (float)(weightedY / mass));
             foreach (RockCell cell in Cells.Values)
             {
                 if ((++processed & 255) == 0) yield return 0;
                 Vector2 offset = cell.Center - center;
-                Radius = Mathf.Max(Radius, offset.magnitude + cell.Radius);
+                radius = Mathf.Max(radius, offset.magnitude + cell.Radius);
             }
 
+            (_mass, _moment, _weightedX, _weightedY) = (mass, moment, weightedX, weightedY);
+            (Value, OreCount, Area, Radius) = (value, oreCount, area, radius);
+            _backingGap = field.BackingGap;
+            _density = field.BodyDensity;
             RenderRadius = Radius + center.magnitude;
             _meshDirty = false;
             _nextMeshUpdate = Time.time + MeshUpdateInterval;
