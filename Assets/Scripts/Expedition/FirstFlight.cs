@@ -42,10 +42,8 @@ namespace Hexagonia.Expedition
             _cabin.TryFindEntry(_miner.position, out var nearbyHatch) && nearbyHatch == hatch;
         private const float ChargePerSecond = 2f;
         private const float FuelPerSecond = 0.31f;
-        [SerializeField, Min(1), Tooltip("Скорость разворота в градусах в секунду")]
+        [SerializeField, Min(1), Tooltip("Скорость поворота старателя в полёте, градусы в секунду")]
         private float _turnSpeed = 115f;
-        [SerializeField, Min(0.1f), Tooltip("Время разгона до скорости поворота корабля, с")]
-        private float _shipTurnTime = 0.32f;
         [SerializeField, Min(1), Tooltip("Максимальная масса груза на тросе, т")] private float _towCapacity = 120f;
         [SerializeField, Min(1), Tooltip("Максимальная масса на усиленном тросе, т")]
         private float _reinforcedTowCapacity = 240f;
@@ -66,7 +64,6 @@ namespace Hexagonia.Expedition
         private RaycastHit2D _landingSurface;
         private float _turnInput;
         private float _oxygen = 100;
-        private float _shipTurnRate;
         private Vector2 _carrierThrust;
         private SpriteRenderer _shipSprite;
         private CarrierThrusters _carrierThrusters;
@@ -195,6 +192,7 @@ namespace Hexagonia.Expedition
             _parking = new ShipParking(_ship, _port.Support, _field.RockMask, _parkingReach);
             _shipSprite = _ship.GetComponent<SpriteRenderer>();
             _shipTurn = new ShipTurn(_shipSprite, _carrierTurn);
+            _spin = new HullSpin(_shipTurnSpeed, _spinLaunchSpeed, _spinTopSpeed);
             _gear = new LandingGear(_shipSprite);
             _carrierThrusters = _ship.GetComponent<CarrierThrusters>();
             _ship.gameObject.AddComponent<ShipCollision>().Initialize(OnShipImpact);
@@ -280,11 +278,11 @@ namespace Hexagonia.Expedition
             if (!Cargo.OnBoard && Cargo.Charge <= 0 && !_emergencyUsed && _motor.Walking &&
                 Input.GetKeyDown(KeyCode.Space))
                 _emergencyPulse = true;
+            _turnInput = Axis(KeyCode.Q, KeyCode.E);
             if (IsPiloting) ReadShipControls();
             else
             {
                 _canDock = false;
-                _turnInput = Axis(KeyCode.Q, KeyCode.E);
                 if (!Cargo.OnBoard) ReadMinerGrip();
             }
             _canLandMiner = !Cargo.OnBoard && !Walking &&
@@ -502,10 +500,10 @@ namespace Hexagonia.Expedition
             bool steering = !_parking.HoldsShip && IsPiloting && Fuel > 0;
             if (!steering)
             {
-                _shipTurnRate = 0;
                 _shipEffort = 0;
                 _carrierThrust = Vector2.zero;
             }
+            SpinShip(steering);
             if (steering) FlyShip();
             else if (!_parking.HoldsShip)
                 _ship.AddForce(_field.GravityAt(_ship.position, 0.5f) * _ship.mass);
@@ -545,11 +543,12 @@ namespace Hexagonia.Expedition
                 Cursor.visible = true;
                 return;
             }
+            CarryCamera(Time.deltaTime);
             _cameraAngle += CameraTurn.Step(Mathf.DeltaAngle(_cameraAngle, Pilot.transform.eulerAngles.z), _cameraSlack, Time.deltaTime);
             _camera.transform.rotation = Quaternion.Euler(0, 0, _cameraAngle);
             _camera.orthographicSize = Mathf.SmoothDamp(_camera.orthographicSize, _zoom,
                 ref _zoomVelocity, _cameraDamping);
-            Vector2 previous = (Vector2)_camera.transform.position - _shakeOffset;
+            Vector2 previous = (Vector2)_camera.transform.position - _shakeOffset + _cameraCarry * Time.deltaTime;
             Vector2 center = Vector2.SmoothDamp(previous, Pilot.transform.position, ref _cameraVelocity, _cameraDamping);
             _shakeOffset = _effects.AdvanceShake(Time.deltaTime) * (_shakeStrength * RunMenu.Shake * _camera.orthographicSize);
             center += _shakeOffset;
@@ -695,6 +694,11 @@ namespace Hexagonia.Expedition
             if (!_cabin.TryExit(hatch, out Vector2 exit))
             {
                 Notify("Люк перекрыт. Попробуйте второй");
+                return;
+            }
+            if (!ShipAtRest)
+            {
+                Notify("Корабль движется. Сядьте за штурвал и остановите его пробелом");
                 return;
             }
             Cargo.LeaveShip();

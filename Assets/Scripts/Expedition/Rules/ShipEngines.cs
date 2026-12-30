@@ -2,14 +2,14 @@ using System;
 
 namespace Hexagonia.Expedition
 {
-    /// <summary>Делит тягу корабля между двигателями: задний самый мощный, передний слабее, маневровые самые слабые.</summary>
+    /// <summary>Делит тягу корабля между двигателями: задний самый мощный, передний немного слабее, маневровые самые слабые.</summary>
     public static class ShipEngines
     {
         /// <summary>Доля тяги переднего двигателя от заднего.</summary>
-        public const float Front = 0.55f;
+        public const float Front = 0.8f;
 
         /// <summary>Доля тяги маневровых двигателей от заднего.</summary>
-        public const float Side = 0.35f;
+        public const float Side = 0.7f;
 
         /// <summary>Возвращает наибольшее ускорение вдоль заданного направления, при котором ни один двигатель не перегружен.</summary>
         /// <param name="along">Составляющая единичного направления вдоль носа.</param>

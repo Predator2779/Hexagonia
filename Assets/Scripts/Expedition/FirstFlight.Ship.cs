@@ -10,11 +10,22 @@ namespace Hexagonia.Expedition
         private const float DockProbePeriod = 0.1f;
         private const float SeekSeconds = 1.2f;
 
+        private const float RestSpeed = 1.5f;
+        private const float CameraCarrySeconds = 0.7f;
+        private const float CameraSpinAcceleration = 90f;
+
         [SerializeField, Tooltip("Кадры разворота корабля от борта до вида спереди, в один ряд")] private Texture2D _carrierTurn;
+        [SerializeField, Min(1), Tooltip("Скорость обычного поворота корабля, градусы в секунду")] private float _shipTurnSpeed = 65f;
+        [SerializeField, Min(1), Tooltip("Порог, после которого корабль продолжает вращаться сам, градусы в секунду")] private float _spinLaunchSpeed = 85f;
+        [SerializeField, Min(1), Tooltip("Наибольшая скорость вращения корабля, градусы в секунду")] private float _spinTopSpeed = 120f;
+        private HullSpin _spin;
+        private Vector2 _cameraCarry;
+        private float _cameraCarryShare;
+        private float _cameraSpin;
         private readonly List<Collider2D> _nearbyRock = new();
         private ShipTurn _shipTurn;
         private LandingGear _gear;
-        /// <summary>Рычаги тяги: X — вперёд и назад вдоль носа, Y — вверх и вниз относительно корпуса.</summary>
+        /// <summary>Направление тяги в осях корпуса: X — вправо, Y — вверх.</summary>
         private Vector2 _throttle;
         private bool _braking;
         private float _shipEffort;
@@ -30,17 +41,16 @@ namespace Hexagonia.Expedition
 
         private void ReadShipControls()
         {
-            _throttle = new Vector2(Axis(KeyCode.W, KeyCode.S), Axis(KeyCode.E, KeyCode.Q));
-            _turnInput = Axis(KeyCode.A, KeyCode.D);
+            _throttle = new Vector2(Axis(KeyCode.D, KeyCode.A), Axis(KeyCode.W, KeyCode.S));
             _braking = Input.GetKey(KeyCode.Space);
-            if (_boost && _throttle == Vector2.zero) _throttle.x = 1;
+            if (_boost && _throttle == Vector2.zero) _throttle.x = ShipFacing;
             if (Input.GetKeyDown(KeyCode.R) && !_parking.HoldsShip) _shipTurn.TryBegin();
 
             if (LandPressed && _parking.HoldsShip)
             {
                 _seekSurface = false;
                 _parking.Lift();
-                if (!_flightKeysShown) Notify("W/S · Тяга     A/D · Наклон     Q/E · Сдвиг");
+                if (!_flightKeysShown) Notify("WASD · Полёт     Q/E · Поворот     Пробел · Тормоз");
                 _flightKeysShown = true;
                 return;
             }
@@ -85,12 +95,38 @@ namespace Hexagonia.Expedition
             _land = _seekSurface;
         }
 
+        /// <summary>Корабль стоит на опоре или почти не движется относительно ближайшей породы.</summary>
+        private bool ShipAtRest => _parking.HoldsShip ||
+            !_spin.Launched && (_ship.linearVelocity - NearbyVelocity()).sqrMagnitude < RestSpeed * RestSpeed;
+
+        /// <summary>Вращает корабль. Запущенное вращение продолжается и без пилота в кресле.</summary>
+        private void SpinShip(bool steering)
+        {
+            if (_parking.HoldsShip)
+            {
+                _spin.Stop();
+                return;
+            }
+            bool launched = _spin.Launched;
+            _spin.Advance(steering ? Mathf.RoundToInt(_turnInput) : 0, steering && _braking, Time.fixedDeltaTime);
+            if (!launched && _spin.Launched) Notify("Вращение запущено. Пробел остановит его");
+            if (_spin.Speed != 0) _ship.MoveRotation(_ship.rotation + _spin.Speed * Time.fixedDeltaTime);
+        }
+
+        /// <summary>Переносит камеру вместе с кораблём, чтобы на палубе и при вращении она не отставала.</summary>
+        private void CarryCamera(float seconds)
+        {
+            float target = _spin.Launched ? _spin.Speed : 0;
+            _cameraSpin = Mathf.MoveTowards(_cameraSpin, target, CameraSpinAcceleration * seconds);
+            _cameraAngle += _cameraSpin * seconds;
+
+            bool riding = InsideCarrier && !_parking.HoldsShip;
+            _cameraCarryShare = Mathf.MoveTowards(_cameraCarryShare, riding ? 1 : 0, seconds / CameraCarrySeconds);
+            _cameraCarry = _parking.HoldsShip ? Vector2.zero : _ship.linearVelocity * _cameraCarryShare;
+        }
+
         private void FlyShip()
         {
-            _shipTurnRate = Mathf.MoveTowards(_shipTurnRate, _turnInput * _turnSpeed,
-                Time.fixedDeltaTime * _turnSpeed / _shipTurnTime);
-            if (_shipTurnRate != 0) _ship.MoveRotation(_ship.rotation + _shipTurnRate * Time.fixedDeltaTime);
-
             float rear = _shipAcceleration * (1f + Contract.Bonus(RecoveryContract.Gear.Drive, 0.35f, 0.085f))
                 / (1 + _cable.LoadRatio);
             Vector2 drive = _braking ? Brake(rear * BoostPower) : Thrust(rear * (_boost ? BoostPower : 1f));
@@ -101,9 +137,10 @@ namespace Hexagonia.Expedition
 
         private Vector2 Thrust(float rear)
         {
-            float mainShare = Mathf.Abs(_shipTurn.Nose);
-            float along = _throttle.x * mainShare * (_throttle.x > 0 ? 1f : ShipEngines.Front);
-            Vector2 engines = (ShipForward * along + (Vector2)_ship.transform.up * (_throttle.y * ShipEngines.Side)) * rear;
+            // Пока нос смотрит на игрока, вбок тянут маневровые, затем снова основные двигатели.
+            float main = _throttle.x * ShipFacing > 0 ? 1f : ShipEngines.Front;
+            float along = _throttle.x * Mathf.Lerp(ShipEngines.Side, main, Mathf.Abs(_shipTurn.Nose));
+            Vector2 engines = _ship.transform.TransformDirection(new Vector2(along, _throttle.y * ShipEngines.Side)) * rear;
             // Сопла показывают работу двигателя и на предельной скорости, когда разгона уже нет.
             _carrierThrust = _ship.transform.InverseTransformDirection(engines);
             _shipEffort = _throttle == Vector2.zero ? 0 : _boost ? BoostPower : 1f;
@@ -154,7 +191,7 @@ namespace Hexagonia.Expedition
             if (_parking.HoldsShip || !IsPiloting) _shipTurn.Finish();
             _shipTurn.Advance(Time.deltaTime);
             _gear.Draw(_shipTurn.Nose, _parking.LegLengths(ShipFacing), Time.deltaTime);
-            _carrierThrusters?.UpdateThrust(_carrierThrust, _shipTurnRate / _turnSpeed, _boost || _braking,
+            _carrierThrusters?.UpdateThrust(_carrierThrust, _spin.Jet, _boost || _braking,
                 _shipTurn.Heading, _shipTurn.Yaw);
         }
     }

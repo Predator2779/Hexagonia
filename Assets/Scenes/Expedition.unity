@@ -261,9 +261,11 @@ MonoBehaviour:
   _minerSpeed: 3.8
   _carrierCutaway: {fileID: 21300000, guid: 919edd39aae344ec8d891312eb23acbf, type: 3}
   _carrierTurn: {fileID: 2800000, guid: 950cee2fd0de8b8530cfe94f19117ebd, type: 3}
+  _shipTurnSpeed: 65
+  _spinLaunchSpeed: 85
+  _spinTopSpeed: 120
   _cabinZoom: 4.2
   _turnSpeed: 115
-  _shipTurnTime: 0.32
   _towCapacity: 120
   _reinforcedTowCapacity: 240
   _reinforcementPrice: 95

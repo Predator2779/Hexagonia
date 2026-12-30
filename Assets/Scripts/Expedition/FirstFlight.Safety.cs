@@ -27,6 +27,7 @@ namespace Hexagonia.Expedition
             float damage = HullImpact.Damage(impact.Speed, _safeImpactSpeed, _impactDamage, _maxImpactDamage, weight) * armor;
             if (damage < 0.5f) return;
             _nextHullImpact = Time.fixedTime + ImpactGraceSeconds;
+            _spin.Stop();
             Hull = Mathf.Max(0, Hull - damage);
             _shipLost = Hull <= 0;
             if (!_shipLost && damage >= 2f)

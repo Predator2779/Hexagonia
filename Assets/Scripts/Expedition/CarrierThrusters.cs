@@ -60,7 +60,7 @@ namespace Hexagonia.Expedition
 
         /// <summary>Включает сопла, которые дают заданное ускорение и поворот.</summary>
         /// <param name="localAcceleration">Ускорение в координатах корпуса, м/с².</param>
-        /// <param name="turn">Скорость наклона от −1 до 1.</param>
+        /// <param name="turn">Работа маневровых сопел на поворот от −1 до 1.</param>
         /// <param name="boost">Основные двигатели работают на форсаже.</param>
         /// <param name="heading">Угол носа вокруг вертикальной оси: 0 — вправо, 180 — влево.</param>
         /// <param name="yaw">Струи разворота: положительные у носа, отрицательные у хвоста.</param>
