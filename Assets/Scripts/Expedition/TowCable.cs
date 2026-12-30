@@ -13,7 +13,7 @@ namespace Undergrid.Expedition
         private readonly float _baseCapacity;
         private readonly float _reinforcedCapacity;
         private readonly RecoveryContract _contract;
-        internal const int CapacityPerLevel = 16;
+        internal const int CapacityPerLevel = 24;
         private const float WorkingLength = 2.8f;
         private const int Segments = 12;
 
@@ -74,7 +74,7 @@ namespace Undergrid.Expedition
             if (!hit.rigidbody || !hit.rigidbody.TryGetComponent(out Asteroid target))
                 return $"Наведите на обломок в пределах {_range:0.#} м";
             if (target.IsContractSample && !_contract.Reinforced)
-                return $"К-17 · {target.Body.mass:0.#} т. Купите усиленный трос на станции";
+                return "К-17 возят только на усиленном тросе. Купите его на станции";
             if (target.Body.mass > Capacity)
                 return $"Масса {target.Body.mass:0.#} / {Capacity:0.#} т. Отделите меньший кусок";
 

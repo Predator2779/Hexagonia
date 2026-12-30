@@ -262,8 +262,8 @@ MonoBehaviour:
   _cabinZoom: 4.2
   _turnSpeed: 115
   _shipTurnTime: 0.32
-  _towCapacity: 48
-  _reinforcedTowCapacity: 144
+  _towCapacity: 120
+  _reinforcedTowCapacity: 240
   _reinforcementPrice: 95
   _sampleReward: 210
   _towRange: 5

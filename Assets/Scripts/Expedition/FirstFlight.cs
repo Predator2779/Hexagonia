@@ -44,9 +44,9 @@ namespace Undergrid.Expedition
         private float _turnSpeed = 115f;
         [SerializeField, Min(0.1f), Tooltip("Время разгона до скорости поворота корабля, с")]
         private float _shipTurnTime = 0.32f;
-        [SerializeField, Min(1), Tooltip("Максимальная масса груза на тросе, т")] private float _towCapacity = 48f;
+        [SerializeField, Min(1), Tooltip("Максимальная масса груза на тросе, т")] private float _towCapacity = 120f;
         [SerializeField, Min(1), Tooltip("Максимальная масса на усиленном тросе, т")]
-        private float _reinforcedTowCapacity = 144f;
+        private float _reinforcedTowCapacity = 240f;
         [SerializeField, Min(1), Tooltip("Цена усиленного троса, кредиты")] private int _reinforcementPrice = 95;
         [SerializeField, Min(1), Tooltip("Выплата за целый образец К-17, кредиты")] private int _sampleReward = 210;
         [SerializeField, Min(1), Tooltip("Дальность захвата тросом, м")] private float _towRange = 5f;
